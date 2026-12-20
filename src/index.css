@@ -1,0 +1,219 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #08080b;
+  --bg-rail: #0d0d12;
+  --bg-sidebar: #111117;
+  --bg-surface: #17171f;
+  --bg-elevated: #20202b;
+  --bg-hover: rgba(255, 255, 255, 0.055);
+  --bg-active: rgba(124, 92, 255, 0.14);
+  --bg-glass: rgba(14, 14, 20, 0.86);
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.13);
+  --text-primary: #f5f5f8;
+  --text-secondary: #a4a4b5;
+  --text-muted: #707082;
+  --accent: #7c5cff;
+  --accent-hover: #6c4af0;
+  --accent-soft: rgba(124, 92, 255, 0.15);
+  --accent-text: #c4b5fd;
+  --status-online: #3ba55c;
+  --status-idle: #faa81a;
+  --status-dnd: #ed4245;
+  --status-offline: #6c6c7d;
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+html.theme-midnight {
+  --bg-canvas: #0b0e17;
+  --bg-rail: #0f1320;
+  --bg-sidebar: #131828;
+  --bg-surface: #1a2033;
+  --bg-elevated: #232b42;
+  --bg-glass: rgba(15, 19, 32, 0.88);
+  --border-subtle: rgba(186, 204, 255, 0.08);
+  --border-strong: rgba(186, 204, 255, 0.15);
+  --text-primary: #f4f6fc;
+  --text-secondary: #a5b0cc;
+  --text-muted: #6f7c9e;
+  --accent: #8165ff;
+  --accent-hover: #7052f5;
+  --accent-soft: rgba(129, 101, 255, 0.16);
+  --accent-text: #c8bcff;
+}
+
+html.theme-light {
+  --bg-canvas: #f5f5f8;
+  --bg-rail: #ebebef;
+  --bg-sidebar: #f0f0f4;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f6f6fa;
+  --bg-hover: rgba(15, 15, 25, 0.045);
+  --bg-active: rgba(108, 74, 240, 0.11);
+  --bg-glass: rgba(248, 248, 252, 0.9);
+  --border-subtle: rgba(15, 15, 25, 0.08);
+  --border-strong: rgba(15, 15, 25, 0.14);
+  --text-primary: #14141b;
+  --text-secondary: #525264;
+  --text-muted: #76768a;
+  --accent: #6c4af0;
+  --accent-hover: #5b38de;
+  --accent-soft: rgba(108, 74, 240, 0.11);
+  --accent-text: #5b38de;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    outline-color: var(--accent);
+  }
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pb-nav-safe {
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+.h-dvh-app {
+  height: 100dvh;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.vexra-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.vexra-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.vexra-scroll::-webkit-scrollbar-thumb {
+  background: rgba(140, 140, 165, 0.22);
+  border-radius: 9999px;
+}
+
+.vexra-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(140, 140, 165, 0.36);
+}
+
+@keyframes vexraFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vexraSlideLeft {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vexraSlideRight {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vexraSheetUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-vexra-in {
+  animation: vexraFadeUp 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-drawer-left {
+  animation: vexraSlideLeft 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-drawer-right {
+  animation: vexraSlideRight 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-sheet-up {
+  animation: vexraSheetUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-vexra-in,
+  .animate-drawer-left,
+  .animate-drawer-right,
+  .animate-sheet-up {
+    animation: none !important;
+  }
+}
+
+html.reduced-motion .animate-vexra-in,
+html.reduced-motion .animate-drawer-left,
+html.reduced-motion .animate-drawer-right,
+html.reduced-motion .animate-sheet-up {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
