@@ -349,9 +349,22 @@ export const api = {
 
   // Admin
   getAdminOverview: async (): Promise<AdminOverview> => {
-    const [status, overview] = await Promise.all([request<any>('/api/admin/status'), request<any>('/api/admin/overview')]);
+    const [status, overview, directory] = await Promise.all([
+      request<any>('/api/admin/status'),
+      request<any>('/api/admin/overview'),
+      request<any>('/api/admin/users'),
+    ]);
     const m = overview.metrics || {};
-    return { configured: true, verified: Boolean(status.isAdmin), needsInitialClaim: false, metrics: { totalUsers: Number(m.totalUsers || 0), premiumUsers: Number(m.activePremiumUsers || 0), totalServers: 0, totalMessages: 0, totalOrders: 0, tokensInCirculation: 0 }, users: [] };
+    const users = (directory.users || []).map((u: any) => ({
+      id: u.id, username: u.username, displayName: u.displayName || u.username, email: u.email || '',
+      role: u.role === 'owner' || u.role === 'admin' ? 'admin' : u.role === 'staff' ? 'moderator' : 'member',
+      isPremium: Boolean(u.entitlements?.hasPremium), tokens: 0, status: 'offline', joinedAt: u.createdAt,
+    }));
+    return {
+      configured: true, verified: Boolean(status.isAdmin), needsInitialClaim: false,
+      metrics: { totalUsers: Number(m.totalUsers || 0), premiumUsers: Number(m.activePremiumUsers || 0), totalServers: 0, totalMessages: 0, totalOrders: 0, tokensInCirculation: 0 },
+      users,
+    };
   },
   claimAdmin: async (_passcode: string) => { throw new ApiError('VEXRA owner access is assigned through the Owner badge; self-claim is disabled.', 403); },
   verifyAdmin: async (_passcode: string) => { const s = await request<any>('/api/admin/status'); if (!s.isAdmin) throw new ApiError('Owner access is required.', 403); return { ok: true, verified: true }; },
