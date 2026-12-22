@@ -29,7 +29,7 @@ const defaultSettings: UserSettings = {
   security: { loginAlerts: true, sessionTimeoutDays: 7 },
 };
 
-function mapVexraUser(auth: any, profile: any = {}): UserProfile {
+function mapVexraUser(auth: any, profile: any = {}, entitlements: any = {}, wallet: any = {}, badgeData: any[] = []): UserProfile {
   const role = auth?.role === 'owner' || auth?.role === 'admin' ? 'admin' : auth?.role === 'staff' ? 'moderator' : 'member';
   return {
     id: auth?.id || '',
@@ -43,10 +43,10 @@ function mapVexraUser(auth: any, profile: any = {}): UserProfile {
     status: 'offline',
     customStatus: '',
     role,
-    isPremium: false,
-    premiumTier: 'none',
-    tokens: 0,
-    badges: [],
+    isPremium: Boolean(entitlements?.hasPremium),
+    premiumTier: entitlements?.hasPremium ? 'plus' : 'none',
+    tokens: Number(wallet?.balance || 0),
+    badges: badgeData.filter((b: any) => b.earned).map((b: any) => ({ id: b.id, label: b.name || b.label || b.id, description: b.description || '', accent: b.color || '#8b5cf6' })),
     ownedItems: [],
     profileTheme: 'obsidian',
     accentColor: profile?.accentColor || '#8b5cf6',
@@ -64,7 +64,12 @@ function mapVexraUser(auth: any, profile: any = {}): UserProfile {
 }
 
 async function loadMainProfile(): Promise<any> {
-  return request<any>('/api/dashboard/profile');
+  const [profile, badgeResult, wallet] = await Promise.all([
+    request<any>('/api/dashboard/profile'),
+    request<any>('/api/badges').catch(() => ({ entitlements: {}, badges: [] })),
+    request<any>('/api/shop/tokens').catch(() => ({ balance: 0 })),
+  ]);
+  return { ...profile, entitlements: badgeResult.entitlements || {}, badges: badgeResult.badges || [], wallet };
 }
 
 async function completeAuthResponse(response: any): Promise<{ token: string; user: UserProfile; stripeConfigured: boolean }> {
@@ -72,7 +77,7 @@ async function completeAuthResponse(response: any): Promise<{ token: string; use
   setAuthToken(response.token);
   try {
     const dashboard = await loadMainProfile();
-    return { token: response.token, user: mapVexraUser(dashboard.user || response.user, dashboard.profile), stripeConfigured: false };
+    return { token: response.token, user: mapVexraUser(dashboard.user || response.user, dashboard.profile, dashboard.entitlements, dashboard.wallet, dashboard.badges), stripeConfigured: false };
   } catch (error) {
     setAuthToken(null);
     throw error;
@@ -141,13 +146,13 @@ export const api = {
   me: async () => {
     const response = await request<any>('/api/auth/me');
     const dashboard = await loadMainProfile();
-    return { user: mapVexraUser(response.user, dashboard.profile), stripeConfigured: false };
+    return { user: mapVexraUser(response.user, dashboard.profile, dashboard.entitlements, dashboard.wallet, dashboard.badges), stripeConfigured: false };
   },
 
   // Dashboard
   getDashboard: async (): Promise<DashboardPayload> => {
     const response = await loadMainProfile();
-    const user = mapVexraUser(response.user, response.profile);
+    const user = mapVexraUser(response.user, response.profile, response.entitlements, response.wallet, response.badges);
     return {
       user,
       stats: { friendsOnline: 0, friendsTotal: 0, serversJoined: 0, unreadMessages: 0, unreadNotifications: 0 },
