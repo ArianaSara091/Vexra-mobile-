@@ -243,32 +243,37 @@ export const api = {
   },
 
   // Servers & Community
-  getServers: () => request<{ servers: CommunityServer[] }>('/api/servers'),
-  createServer: (payload: { name: string; description: string; category: string; accentColor: string }) =>
-    request<{ server: CommunityServer }>('/api/servers', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  joinServer: (serverId: string) =>
-    request<{ server: CommunityServer }>(`/api/servers/${encodeURIComponent(serverId)}/join`, {
-      method: 'POST',
-    }),
-  joinByCode: (inviteCode: string) =>
-    request<{ server: CommunityServer }>('/api/servers/join-by-code', {
-      method: 'POST',
-      body: JSON.stringify({ inviteCode }),
-    }),
-  updateServer: (serverId: string, payload: { name?: string; description?: string; regenerateInvite?: boolean }) =>
-    request<{ server: CommunityServer }>(`/api/servers/${encodeURIComponent(serverId)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
+  getServers: async () => {
+    const data = await request<any>('/api/community/servers');
+    const servers = await Promise.all((data.servers || []).map(async (s: any) => {
+      const [ch, members] = await Promise.all([
+        request<any>('/api/community/servers/' + encodeURIComponent(s.id) + '/channels'),
+        request<any>('/api/community/servers/' + encodeURIComponent(s.id) + '/members'),
+      ]);
+      const channels = (ch.channels || []).map((x: any) => ({ id: x.id, serverId: s.id, category: 'general', name: x.name, type: 'text' as const, topic: '', unreadCount: 0 }));
+      return { id: s.id, name: s.name, acronym: String(s.name).slice(0, 2).toUpperCase(), description: s.description || '', category: 'community', accentColor: '#8b5cf6', memberCount: (members.members || []).length, onlineCount: 0, inviteCode: '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels, roles: [] };
+    }));
+    return { servers };
+  },
+  createServer: async (payload: { name: string; description: string; category: string; accentColor: string }) => {
+    const data = await request<any>('/api/community/servers', { method: 'POST', body: JSON.stringify(payload) });
+    const s = data.server;
+    const ch = data.channels?.[0];
+    return { server: { id: s.id, name: s.name, acronym: s.name.slice(0, 2).toUpperCase(), description: s.description, category: 'community', accentColor: payload.accentColor || '#8b5cf6', memberCount: 1, onlineCount: 1, inviteCode: '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: ch ? [{ id: ch.id, serverId: s.id, category: 'general', name: ch.name, type: 'text', topic: '', unreadCount: 0 }] : [], roles: [] } };
+  },
+  joinServer: async (_serverId: string) => { throw new ApiError('Join using a VEXRA community invite code.', 501); },
+  joinByCode: async (inviteCode: string) => {
+    const data = await request<any>('/api/community/invites/' + encodeURIComponent(inviteCode) + '/redeem', { method: 'POST' });
+    const s = data.server;
+    return { server: { id: s.id, name: s.name, acronym: String(s.name).slice(0, 2).toUpperCase(), description: s.description || '', category: 'community', accentColor: '#8b5cf6', memberCount: 0, onlineCount: 0, inviteCode: '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: [], roles: [] } };
+  },
+  updateServer: async (_serverId: string, _payload: { name?: string; description?: string; regenerateInvite?: boolean }) => { throw new ApiError('Community server editing is not supported by the live VEXRA API yet.', 501); },
   createChannel: (
     serverId: string,
     payload: { name: string; category: string; type: 'text' | 'announcement' | 'voice'; topic?: string }
   ) =>
     request<{ channel: CommunityServer['channels'][number] }>(
-      `/api/servers/${encodeURIComponent(serverId)}/channels`,
+      `/api/community/servers/${encodeURIComponent(serverId)}/channels`,
       {
         method: 'POST',
         body: JSON.stringify(payload),
@@ -277,10 +282,10 @@ export const api = {
   getServerMembers: (serverId: string) =>
     request<{
       members: Array<PublicUser & { serverRole: { name: string; color: string } }>;
-    }>(`/api/servers/${encodeURIComponent(serverId)}/members`),
+    }>(`/api/community/servers/${encodeURIComponent(serverId)}/members`),
   getChannelMessages: (serverId: string, channelId: string) =>
     request<{ messages: ChatMessage[] }>(
-      `/api/servers/${encodeURIComponent(serverId)}/channels/${encodeURIComponent(channelId)}/messages`
+      `/api/community/channels/${encodeURIComponent(channelId)}/messages`
     ),
   sendChannelMessage: (
     serverId: string,
@@ -292,14 +297,14 @@ export const api = {
     }
   ) =>
     request<{ message: ChatMessage }>(
-      `/api/servers/${encodeURIComponent(serverId)}/channels/${encodeURIComponent(channelId)}/messages`,
+      `/api/community/channels/${encodeURIComponent(channelId)}/messages`,
       {
         method: 'POST',
         body: JSON.stringify(payload),
       }
     ),
   reactToMessage: (messageId: string, emoji: string) =>
-    request<{ message: ChatMessage }>(`/api/messages/${encodeURIComponent(messageId)}/react`, {
+    request<any>('/api/community/messages/' + encodeURIComponent(messageId) + '/reactions', {
       method: 'POST',
       body: JSON.stringify({ emoji }),
     }),
@@ -357,39 +362,37 @@ export const api = {
     request<{ ok: boolean }>(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' }),
 
   // Shop
-  getShopCatalog: () => request<{ products: ShopProduct[]; stripeConfigured: boolean }>('/api/shop/catalog'),
-  getShopHistory: () => request<{ orders: PurchaseOrder[] }>('/api/shop/history'),
-  purchaseWithTokens: (productId: string) =>
-    request<{ order: PurchaseOrder; user: UserProfile }>('/api/shop/purchase', {
-      method: 'POST',
-      body: JSON.stringify({ productId }),
-    }),
-  createCheckoutSession: (productId: string) =>
-    request<{
-      mode: 'stripe' | 'stripe_test';
-      checkoutUrl?: string;
-      order?: PurchaseOrder;
-      user?: UserProfile;
-    }>('/api/shop/create-checkout-session', {
-      method: 'POST',
-      body: JSON.stringify({ productId }),
-    }),
+  getShopCatalog: async () => {
+    const data = await request<any>('/api/shop/products');
+    const products: ShopProduct[] = (data.products || []).map((p: any) => ({
+      id: p.id, name: p.name, category: p.rewardType === 'premium' ? 'premium' : p.rewardType === 'tokens' ? 'tokens' : p.rewardType === 'badge' ? 'badge' : 'theme',
+      subtitle: p.category || 'VEXRA', description: p.description || '', priceUsd: p.stripeEnabled ? Number(p.stripePriceCents || 0) / 100 : undefined,
+      priceTokens: p.tokenEnabled ? Number(p.tokenPrice || 0) : undefined, imageUrl: p.imageUrl || '', features: [],
+    }));
+    return { products, stripeConfigured: products.some(p => p.priceUsd !== undefined) };
+  },
+  getShopHistory: async () => { throw new ApiError('The live VEXRA API does not expose per-user order history yet.', 501); },
+  purchaseWithTokens: async (productId: string) => {
+    const result = await request<any>('/api/shop/products/' + encodeURIComponent(productId) + '/purchase', { method: 'POST' });
+    const user = (await api.me()).user;
+    return { order: { id: result.orderId, productId, productName: '', category: '', paymentMethod: 'tokens', amountDisplay: '', status: 'completed', createdAt: new Date().toISOString() }, user };
+  },
+  createCheckoutSession: async (productId: string) => {
+    const result = await request<any>('/api/shop/products/' + encodeURIComponent(productId) + '/checkout', { method: 'POST' });
+    return { mode: 'stripe', checkoutUrl: result.url };
+  },
 
   // Admin
-  getAdminOverview: () => request<AdminOverview>('/api/admin/overview'),
-  claimAdmin: (passcode: string) =>
-    request<{ ok: boolean; verified: boolean }>('/api/admin/claim', {
-      method: 'POST',
-      body: JSON.stringify({ passcode }),
-    }),
-  verifyAdmin: (passcode: string) =>
-    request<{ ok: boolean; verified: boolean }>('/api/admin/verify', {
-      method: 'POST',
-      body: JSON.stringify({ passcode }),
-    }),
-  adminUpdateUser: (userId: string, payload: { isPremium?: boolean; tokenDelta?: number; role?: string }) =>
-    request<{ ok: boolean }>(`/api/admin/users/${encodeURIComponent(userId)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
+  getAdminOverview: async (): Promise<AdminOverview> => {
+    const [status, overview] = await Promise.all([request<any>('/api/admin/status'), request<any>('/api/admin/overview')]);
+    const m = overview.metrics || {};
+    return { configured: true, verified: Boolean(status.isAdmin), needsInitialClaim: false, metrics: { totalUsers: Number(m.totalUsers || 0), premiumUsers: Number(m.activePremiumUsers || 0), totalServers: 0, totalMessages: 0, totalOrders: 0, tokensInCirculation: 0 }, users: [] };
+  },
+  claimAdmin: async (_passcode: string) => { throw new ApiError('VEXRA owner access is assigned through the Owner badge; self-claim is disabled.', 403); },
+  verifyAdmin: async (_passcode: string) => { const s = await request<any>('/api/admin/status'); if (!s.isAdmin) throw new ApiError('Owner access is required.', 403); return { ok: true, verified: true }; },
+  adminUpdateUser: async (userId: string, payload: { isPremium?: boolean; tokenDelta?: number; role?: string }) => {
+    if (payload.tokenDelta !== undefined) await request<any>('/api/admin/tokens/users/' + encodeURIComponent(userId), { method: 'POST', body: JSON.stringify({ amount: payload.tokenDelta, reason: 'Mobile admin adjustment' }) });
+    if (payload.isPremium !== undefined || payload.role !== undefined) await request<any>('/api/admin/users/' + encodeURIComponent(userId) + '/entitlements', { method: 'PATCH', body: JSON.stringify({ ...(payload.isPremium !== undefined ? { hasPremium: payload.isPremium } : {}), ...(payload.role !== undefined ? { staffRole: payload.role === 'moderator' } : {}), reason: 'Mobile admin update' }) });
+    return { ok: true };
+  },
 };
