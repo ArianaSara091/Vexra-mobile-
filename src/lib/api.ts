@@ -241,7 +241,7 @@ export const api = {
   },
 
   // Servers & Community
-  getServers: async () => {
+  getServers: async (): Promise<{ servers: CommunityServer[] }> => {
     const data = await request<any>('/api/community/servers');
     const servers = await Promise.all((data.servers || []).map(async (s: any) => {
       const [ch, members] = await Promise.all([
@@ -253,14 +253,14 @@ export const api = {
     }));
     return { servers };
   },
-  createServer: async (payload: { name: string; description: string; category: string; accentColor: string }) => {
+  createServer: async (payload: { name: string; description: string; category: string; accentColor: string }): Promise<{ server: CommunityServer }> => {
     const data = await request<any>('/api/community/servers', { method: 'POST', body: JSON.stringify(payload) });
     const s = data.server;
     const ch = data.channels?.[0];
     return { server: { id: s.id, name: s.name, acronym: s.name.slice(0, 2).toUpperCase(), description: s.description, category: 'community', accentColor: payload.accentColor || '#8b5cf6', memberCount: 1, onlineCount: 1, inviteCode: '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: ch ? [{ id: ch.id, serverId: s.id, category: 'general', name: ch.name, type: 'text', topic: '', unreadCount: 0 }] : [], roles: [] } };
   },
   joinServer: async (_serverId: string) => { throw new ApiError('Join using a VEXRA community invite code.', 501); },
-  joinByCode: async (inviteCode: string) => {
+  joinByCode: async (inviteCode: string): Promise<{ server: CommunityServer }> => {
     const data = await request<any>('/api/community/invites/' + encodeURIComponent(inviteCode) + '/redeem', { method: 'POST' });
     const s = data.server;
     return { server: { id: s.id, name: s.name, acronym: String(s.name).slice(0, 2).toUpperCase(), description: s.description || '', category: 'community', accentColor: '#8b5cf6', memberCount: 0, onlineCount: 0, inviteCode: '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: [], roles: [] } };
@@ -271,9 +271,9 @@ export const api = {
     const data = await request<any>('/api/community/servers/' + encodeURIComponent(serverId) + '/channels', { method: 'POST', body: JSON.stringify({ name: payload.name }) });
     return { channel: { id: data.channel.id, serverId, category: 'general', name: data.channel.name, type: 'text', topic: '', unreadCount: 0 } };
   },
-  getServerMembers: async (serverId: string) => {
+  getServerMembers: async (serverId: string): Promise<{ members: Array<PublicUser & { serverRole: { name: string; color: string } }> }> => {
     const data = await request<any>('/api/community/servers/' + encodeURIComponent(serverId) + '/members');
-    return { members: (data.members || []).map((m: any) => ({ id: m.id, username: m.username, displayName: m.username, avatarUrl: '', status: 'offline', customStatus: '', role: 'member', isPremium: false, badges: [], serverRole: { name: m.role, color: '#8b5cf6' } })) };
+    return { members: (data.members || []).map((m: any) => ({ id: m.id, username: m.username, displayName: m.username, avatarUrl: '', status: 'offline' as const, customStatus: '', role: 'member' as const, isPremium: false, badges: [], serverRole: { name: m.role, color: '#8b5cf6' } })) };
   },
   getChannelMessages: async (_serverId: string, channelId: string) => {
     const data = await request<any>('/api/community/channels/' + encodeURIComponent(channelId) + '/messages');
@@ -323,7 +323,7 @@ export const api = {
     request<any>('/api/friends/' + encodeURIComponent(friendId), { method: 'DELETE' }),
 
   // Direct Messages
-  getConversations: async () => {
+  getConversations: async (): Promise<{ conversations: ConversationPreview[] }> => {
     const data = await request<any>('/api/community/dms');
     return { conversations: (data.conversations || []).map((c: any) => ({ id: c.id, participant: { id: c.user.id, username: c.user.username, displayName: c.user.username, avatarUrl: '', status: 'offline', customStatus: '', role: 'member', isPremium: false, badges: [] }, lastMessage: c.lastMessage || '', lastMessageAt: c.updatedAt, lastMessageAuthorId: '', unreadCount: 0 })) };
   },
@@ -385,8 +385,8 @@ export const api = {
     const m = overview.metrics || {};
     const users = (directory.users || []).map((u: any) => ({
       id: u.id, username: u.username, displayName: u.displayName || u.username, email: u.email || '',
-      role: u.role === 'owner' || u.role === 'admin' ? 'admin' : u.role === 'staff' ? 'moderator' : 'member',
-      isPremium: Boolean(u.entitlements?.hasPremium), tokens: 0, status: 'offline', joinedAt: u.createdAt,
+      role: (u.role === 'owner' || u.role === 'admin' ? 'admin' : u.role === 'staff' ? 'moderator' : 'member') as 'member' | 'moderator' | 'admin',
+      isPremium: Boolean(u.entitlements?.hasPremium), tokens: 0, status: 'offline' as const, joinedAt: u.createdAt,
     }));
     return {
       configured: true, verified: Boolean(status.isAdmin), needsInitialClaim: false,
