@@ -231,28 +231,16 @@ export const api = {
     request<{ ok: boolean }>('/api/account', {
       method: 'DELETE',
     }),
-  getRestrictedAccounts: () =>
-    request<{ blocked: PublicUser[]; ignored: PublicUser[] }>('/api/social/restricted'),
-  updateRestrictedAccount: (payload: {
-    userId: string;
-    list: 'blocked' | 'ignored';
-    action: 'add' | 'remove';
-  }) =>
-    request<{ blocked: PublicUser[]; ignored: PublicUser[]; user: UserProfile }>('/api/social/restricted', {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
-  getRestrictedAccounts: () =>
-    request<{ blocked: PublicUser[]; ignored: PublicUser[] }>('/api/social/restricted'),
-  updateRestrictedAccount: (payload: {
-    userId: string;
-    list: 'blocked' | 'ignored';
-    action: 'add' | 'remove';
-  }) =>
-    request<{ blocked: PublicUser[]; ignored: PublicUser[]; user: UserProfile }>('/api/social/restricted', {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
+  getRestrictedAccounts: async () => {
+    const data = await request<any>('/api/friends');
+    const blocked = (data.blocked || []).map((u: any) => ({ id: u.userId, username: u.username, displayName: u.username, avatarUrl: '', status: 'offline', customStatus: '', role: 'member', isPremium: false, badges: [] }));
+    return { blocked, ignored: [] as PublicUser[] };
+  },
+  updateRestrictedAccount: async (payload: { userId: string; list: 'blocked' | 'ignored'; action: 'add' | 'remove' }) => {
+    if (payload.list === 'ignored') throw new ApiError('Ignore lists are not supported by the VEXRA website yet.', 501);
+    await request<any>('/api/friends/blocks/' + encodeURIComponent(payload.userId), { method: payload.action === 'add' ? 'POST' : 'DELETE' });
+    return api.getRestrictedAccounts();
+  },
 
   // Servers & Community
   getServers: () => request<{ servers: CommunityServer[] }>('/api/servers'),
@@ -317,40 +305,50 @@ export const api = {
     }),
 
   // Friends
-  getFriends: () =>
-    request<{ friends: PublicUser[]; requests: FriendRequestItem[]; suggested: PublicUser[] }>('/api/friends'),
-  sendFriendRequest: (username: string, note?: string) =>
-    request<{ request: FriendRequestItem }>('/api/friends/request', {
-      method: 'POST',
-      body: JSON.stringify({ username, ...(note?.trim() ? { note: note.trim().slice(0, 120) } : {}) }),
-    }),
+  getFriends: async () => {
+    const data = await request<any>('/api/friends');
+    const toPublic = (u: any): PublicUser => ({ id: u.userId, username: u.username, displayName: u.username, avatarUrl: '', status: u.online ? 'online' : 'offline', customStatus: '', role: 'member', isPremium: false, badges: [] });
+    const friends = (data.friends || []).map(toPublic);
+    const requests: FriendRequestItem[] = [
+      ...(data.incoming || []).map((r: any) => ({ id: r.id, direction: 'incoming' as const, user: toPublic(r), createdAt: r.createdAt })),
+      ...(data.outgoing || []).map((r: any) => ({ id: r.id, direction: 'outgoing' as const, user: toPublic(r), createdAt: r.createdAt })),
+    ];
+    return { friends, requests, suggested: [] };
+  },
+  sendFriendRequest: async (username: string, _note?: string) => {
+    const query = username.replace(/^@/, '');
+    const found = await request<any>('/api/friends/search?q=' + encodeURIComponent(query));
+    const target = (found.users || []).find((u: any) => u.username.toLowerCase() === query.toLowerCase());
+    if (!target) throw new ApiError('VEXRA user not found.', 404);
+    await request<any>('/api/friends/requests', { method: 'POST', body: JSON.stringify({ userId: target.userId }) });
+    return { request: { id: '', direction: 'outgoing', user: { id: target.userId, username: target.username, displayName: target.username, avatarUrl: '', status: 'offline', customStatus: '', role: 'member', isPremium: false, badges: [] }, createdAt: new Date().toISOString() } };
+  },
   respondFriendRequest: (requestId: string, action: 'accept' | 'decline') =>
-    request<{ ok: boolean }>(`/api/friends/${encodeURIComponent(requestId)}/respond`, {
-      method: 'POST',
-      body: JSON.stringify({ action }),
-    }),
+    request<any>('/api/friends/requests/' + encodeURIComponent(requestId), { method: 'PATCH', body: JSON.stringify({ decision: action === 'accept' ? 'accepted' : 'rejected' }) }),
   removeFriend: (friendId: string) =>
-    request<{ ok: boolean }>(`/api/friends/${encodeURIComponent(friendId)}`, {
-      method: 'DELETE',
-    }),
+    request<any>('/api/friends/' + encodeURIComponent(friendId), { method: 'DELETE' }),
 
   // Direct Messages
-  getConversations: () => request<{ conversations: ConversationPreview[] }>('/api/conversations'),
-  openConversation: (userId: string) =>
-    request<{ conversation: ConversationPreview }>('/api/conversations', {
-      method: 'POST',
-      body: JSON.stringify({ userId }),
-    }),
-  getDirectMessages: (conversationId: string) =>
-    request<{ messages: ChatMessage[] }>(`/api/conversations/${encodeURIComponent(conversationId)}/messages`),
-  sendDirectMessage: (
-    conversationId: string,
-    payload: { content: string; attachments?: Omit<MessageAttachment, 'id'>[] }
-  ) =>
-    request<{ message: ChatMessage }>(`/api/conversations/${encodeURIComponent(conversationId)}/messages`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+  getConversations: async () => {
+    const data = await request<any>('/api/community/dms');
+    return { conversations: (data.conversations || []).map((c: any) => ({ id: c.id, participant: { id: c.user.id, username: c.user.username, displayName: c.user.username, avatarUrl: '', status: 'offline', customStatus: '', role: 'member', isPremium: false, badges: [] }, lastMessage: c.lastMessage || '', lastMessageAt: c.updatedAt, lastMessageAuthorId: '', unreadCount: 0 })) };
+  },
+  openConversation: async (userId: string) => {
+    const friends = await api.getFriends();
+    const target = friends.friends.find(u => u.id === userId);
+    if (!target) throw new ApiError('Start a conversation with a VEXRA friend first.', 404);
+    return request<any>('/api/community/dms', { method: 'POST', body: JSON.stringify({ username: target.username }) });
+  },
+  getDirectMessages: async (conversationId: string) => {
+    const data = await request<any>('/api/community/dms/' + encodeURIComponent(conversationId) + '/messages');
+    return { messages: (data.messages || []).map((m: any) => ({ id: m.id, targetType: 'dm', targetId: conversationId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] })) };
+  },
+  sendDirectMessage: async (conversationId: string, payload: { content: string; attachments?: Omit<MessageAttachment, 'id'>[] }) => {
+    if (payload.attachments?.length) throw new ApiError('File attachments are not supported by VEXRA DMs yet.', 501);
+    const data = await request<any>('/api/community/dms/' + encodeURIComponent(conversationId) + '/messages', { method: 'POST', body: JSON.stringify({ content: payload.content }) });
+    const m = data.message;
+    return { message: { id: m.id, targetType: 'dm', targetId: conversationId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] } };
+  },
 
   // Notifications
   getNotifications: () => request<{ notifications: NotificationItem[] }>('/api/notifications'),
