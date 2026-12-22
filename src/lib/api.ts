@@ -16,7 +16,7 @@ import type {
   UserSettings,
 } from '../types';
 
-const API_BASE_URL = (import.meta.env.VITE_VEXRA_API_URL || 'https://vexra.wtf').replace(/\\/+$/, '');
+const API_BASE_URL = (import.meta.env.VITE_VEXRA_API_URL || 'https://vexra.wtf').replace(/\/+$/, '');
 
 let authToken: string | null = null;
 
@@ -234,41 +234,25 @@ export const api = {
     return { server: { id: s.id, name: s.name, acronym: String(s.name).slice(0, 2).toUpperCase(), description: s.description || '', category: 'community', accentColor: '#8b5cf6', memberCount: 0, onlineCount: 0, inviteCode: '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: [], roles: [] } };
   },
   updateServer: async (_serverId: string, _payload: { name?: string; description?: string; regenerateInvite?: boolean }) => { throw new ApiError('Community server editing is not supported by the live VEXRA API yet.', 501); },
-  createChannel: (
-    serverId: string,
-    payload: { name: string; category: string; type: 'text' | 'announcement' | 'voice'; topic?: string }
-  ) =>
-    request<{ channel: CommunityServer['channels'][number] }>(
-      `/api/community/servers/${encodeURIComponent(serverId)}/channels`,
-      {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      }
-    ),
-  getServerMembers: (serverId: string) =>
-    request<{
-      members: Array<PublicUser & { serverRole: { name: string; color: string } }>;
-    }>(`/api/community/servers/${encodeURIComponent(serverId)}/members`),
-  getChannelMessages: (serverId: string, channelId: string) =>
-    request<{ messages: ChatMessage[] }>(
-      `/api/community/channels/${encodeURIComponent(channelId)}/messages`
-    ),
-  sendChannelMessage: (
-    serverId: string,
-    channelId: string,
-    payload: {
-      content: string;
-      attachments?: Omit<MessageAttachment, 'id'>[];
-      replyTo?: { authorName: string; content: string };
-    }
-  ) =>
-    request<{ message: ChatMessage }>(
-      `/api/community/channels/${encodeURIComponent(channelId)}/messages`,
-      {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      }
-    ),
+  createChannel: async (serverId: string, payload: { name: string; category: string; type: 'text' | 'announcement' | 'voice'; topic?: string }) => {
+    if (payload.type !== 'text') throw new ApiError('The live VEXRA community API currently supports text channels only.', 501);
+    const data = await request<any>('/api/community/servers/' + encodeURIComponent(serverId) + '/channels', { method: 'POST', body: JSON.stringify({ name: payload.name }) });
+    return { channel: { id: data.channel.id, serverId, category: 'general', name: data.channel.name, type: 'text', topic: '', unreadCount: 0 } };
+  },
+  getServerMembers: async (serverId: string) => {
+    const data = await request<any>('/api/community/servers/' + encodeURIComponent(serverId) + '/members');
+    return { members: (data.members || []).map((m: any) => ({ id: m.id, username: m.username, displayName: m.username, avatarUrl: '', status: 'offline', customStatus: '', role: 'member', isPremium: false, badges: [], serverRole: { name: m.role, color: '#8b5cf6' } })) };
+  },
+  getChannelMessages: async (_serverId: string, channelId: string) => {
+    const data = await request<any>('/api/community/channels/' + encodeURIComponent(channelId) + '/messages');
+    return { messages: (data.messages || []).map((m: any) => ({ id: m.id, targetType: 'channel', targetId: channelId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] })) };
+  },
+  sendChannelMessage: async (_serverId: string, channelId: string, payload: { content: string; attachments?: Omit<MessageAttachment, 'id'>[]; replyTo?: { authorName: string; content: string } }) => {
+    if (payload.attachments?.length || payload.replyTo) throw new ApiError('Attachments and replies are not supported by the live VEXRA community API yet.', 501);
+    const data = await request<any>('/api/community/channels/' + encodeURIComponent(channelId) + '/messages', { method: 'POST', body: JSON.stringify({ content: payload.content }) });
+    const m = data.message;
+    return { message: { id: m.id, targetType: 'channel', targetId: channelId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] } };
+  },
   reactToMessage: (messageId: string, emoji: string) =>
     request<any>('/api/community/messages/' + encodeURIComponent(messageId) + '/reactions', {
       method: 'POST',
