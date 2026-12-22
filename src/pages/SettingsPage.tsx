@@ -40,7 +40,6 @@ import { formatRelativeTime } from '../lib/format';
 import { Avatar, SwitchRow, VexraLogo } from '../components/ui';
 import { AccountSettingsView } from '../components/AccountSettingsView';
 import { ContentSocialSettingsView } from '../components/ContentSocialSettingsView';
-import { ContentSocialSettingsView } from '../components/ContentSocialSettingsView';
 
 type SettingsSubPage =
   | null
