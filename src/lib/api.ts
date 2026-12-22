@@ -19,6 +19,7 @@ import type {
 const API_BASE_URL = (import.meta.env.VITE_VEXRA_API_URL || 'https://vexra.wtf').replace(/\/+$/, '');
 
 let authToken: string | null = null;
+const messageCache = new Map<string, ChatMessage>();
 
 const defaultSettings: UserSettings = {
   theme: 'obsidian',
@@ -258,7 +259,9 @@ export const api = {
   },
   getChannelMessages: async (_serverId: string, channelId: string) => {
     const data = await request<any>('/api/community/channels/' + encodeURIComponent(channelId) + '/messages');
-    return { messages: (data.messages || []).map((m: any) => ({ id: m.id, targetType: 'channel', targetId: channelId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] })) };
+    const messages: ChatMessage[] = (data.messages || []).map((m: any) => ({ id: m.id, targetType: 'channel', targetId: channelId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] }));
+    messages.forEach(m => messageCache.set(m.id, m));
+    return { messages };
   },
   sendChannelMessage: async (_serverId: string, channelId: string, payload: { content: string; attachments?: Omit<MessageAttachment, 'id'>[]; replyTo?: { authorName: string; content: string } }) => {
     if (payload.attachments?.length || payload.replyTo) throw new ApiError('Attachments and replies are not supported by the live VEXRA community API yet.', 501);
@@ -266,11 +269,16 @@ export const api = {
     const m = data.message;
     return { message: { id: m.id, targetType: 'channel', targetId: channelId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] } };
   },
-  reactToMessage: (messageId: string, emoji: string) =>
-    request<any>('/api/community/messages/' + encodeURIComponent(messageId) + '/reactions', {
-      method: 'POST',
-      body: JSON.stringify({ emoji }),
-    }),
+  reactToMessage: async (messageId: string, emoji: string) => {
+    const cached = messageCache.get(messageId);
+    if (!cached || cached.targetType !== 'channel') throw new ApiError('Reactions are available for community channel messages only.', 501);
+    await request<any>('/api/community/messages/' + encodeURIComponent(messageId) + '/reactions', { method: 'POST', body: JSON.stringify({ emoji }) });
+    const data = await request<any>('/api/community/channels/' + encodeURIComponent(cached.targetId) + '/reactions');
+    const reactions = (data.reactions || []).filter((r: any) => r.message_id === messageId).map((r: any) => ({ emoji: r.emoji, count: Number(r.count), reactedByMe: Boolean(r.mine) }));
+    const message = { ...cached, reactions };
+    messageCache.set(messageId, message);
+    return { message };
+  },
 
   // Friends
   getFriends: async () => {
@@ -309,7 +317,9 @@ export const api = {
   },
   getDirectMessages: async (conversationId: string) => {
     const data = await request<any>('/api/community/dms/' + encodeURIComponent(conversationId) + '/messages');
-    return { messages: (data.messages || []).map((m: any) => ({ id: m.id, targetType: 'dm', targetId: conversationId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] })) };
+    const messages: ChatMessage[] = (data.messages || []).map((m: any) => ({ id: m.id, targetType: 'dm', targetId: conversationId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] }));
+    messages.forEach(m => messageCache.set(m.id, m));
+    return { messages };
   },
   sendDirectMessage: async (conversationId: string, payload: { content: string; attachments?: Omit<MessageAttachment, 'id'>[] }) => {
     if (payload.attachments?.length) throw new ApiError('File attachments are not supported by VEXRA DMs yet.', 501);
