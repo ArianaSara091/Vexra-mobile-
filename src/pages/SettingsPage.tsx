@@ -912,7 +912,7 @@ export function SettingsPage({
               <p>Your VEXRA handle <span className="text-[var(--text-primary)] font-semibold">@{user.username}</span> is active. Add links directly to your Bio in Edit Profile.</p>
             )}
             {activeSubPage === 'clips' && (
-              <p>Media sharing and image attachments are enabled inside Community channels and Direct Messages.</p>
+              <p>File and image attachments are not available in the live VEXRA mobile messaging API yet. Text messages and supported channel reactions are available.</p>
             )}
             {activeSubPage === 'web-browser' && (
               <p>External links inside bios and messages open safely in a new browser tab.</p>
