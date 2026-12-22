@@ -172,7 +172,7 @@ export const api = {
     const [response, friendsData, serversData, conversationsData] = await Promise.all([
       loadMainProfile(), api.getFriends(), api.getServers(), api.getConversations(),
     ]);
-    const friendsOnline = friendsData.friends.filter(friend => friend.status === 'online').length;
+    const friendsOnline = friendsData.friends.filter((friend: PublicUser) => friend.status === 'online').length;
     const user = mapVexraUser(response.user, response.profile, response.entitlements, response.wallet, response.badges);
     user.friendsCount = friendsData.friends.length;
     user.serversCount = serversData.servers.length;
@@ -262,7 +262,7 @@ export const api = {
     const inviteResult = await request<any>('/api/community/servers/' + encodeURIComponent(s.id) + '/invites', { method: 'POST' });
     return { server: { id: s.id, name: s.name, acronym: s.name.slice(0, 2).toUpperCase(), description: s.description, category: 'community', accentColor: payload.accentColor || '#8b5cf6', memberCount: 1, onlineCount: 1, inviteCode: inviteResult.invite?.code || '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: ch ? [{ id: ch.id, serverId: s.id, category: 'general', name: ch.name, type: 'text', topic: '', unreadCount: 0 }] : [], roles: [] } };
   },
-  joinServer: async (_serverId: string) => { throw new ApiError('Join using a VEXRA community invite code.', 501); },
+  joinServer: async (_serverId: string): Promise<{ server: CommunityServer }> => { throw new ApiError('Join using a VEXRA community invite code.', 501); },
   joinByCode: async (inviteCode: string): Promise<{ server: CommunityServer }> => {
     const data = await request<any>('/api/community/invites/' + encodeURIComponent(inviteCode) + '/redeem', { method: 'POST' });
     const s = data.server;
@@ -285,10 +285,10 @@ export const api = {
       },
     };
   },
-  createChannel: async (serverId: string, payload: { name: string; category: string; type: 'text' | 'announcement' | 'voice'; topic?: string }) => {
+  createChannel: async (serverId: string, payload: { name: string; category: string; type: 'text' | 'announcement' | 'voice'; topic?: string }): Promise<{ channel: import('../types').Channel }> => {
     if (payload.type !== 'text') throw new ApiError('The live VEXRA community API currently supports text channels only.', 501);
     const data = await request<any>('/api/community/servers/' + encodeURIComponent(serverId) + '/channels', { method: 'POST', body: JSON.stringify({ name: payload.name }) });
-    return { channel: { id: data.channel.id, serverId, category: 'general', name: data.channel.name, type: 'text', topic: '', unreadCount: 0 } };
+    return { channel: { id: data.channel.id, serverId, category: 'general', name: data.channel.name, type: 'text' as const, topic: '', unreadCount: 0 } };
   },
   getServerMembers: async (serverId: string): Promise<{ members: Array<PublicUser & { serverRole: { name: string; color: string } }> }> => {
     const data = await request<any>('/api/community/servers/' + encodeURIComponent(serverId) + '/members');
@@ -336,7 +336,7 @@ export const api = {
     const target = (found.users || []).find((u: any) => u.username.toLowerCase() === query.toLowerCase());
     if (!target) throw new ApiError('VEXRA user not found.', 404);
     await request<any>('/api/friends/requests', { method: 'POST', body: JSON.stringify({ userId: target.userId }) });
-    return { request: { id: '', direction: 'outgoing', user: { id: target.userId, username: target.username, displayName: target.username, avatarUrl: '', status: 'offline', customStatus: '', role: 'member', isPremium: false, badges: [] }, createdAt: new Date().toISOString() } };
+    return { request: { id: '', direction: 'outgoing' as const, user: { id: target.userId, username: target.username, displayName: target.username, avatarUrl: '', status: 'offline' as const, customStatus: '', role: 'member' as const, isPremium: false, badges: [] }, createdAt: new Date().toISOString() } as { id: string; direction: 'incoming' | 'outgoing'; user: PublicUser; createdAt: string } };
   },
   respondFriendRequest: (requestId: string, action: 'accept' | 'decline') =>
     request<any>('/api/friends/requests/' + encodeURIComponent(requestId), { method: 'PATCH', body: JSON.stringify({ decision: action === 'accept' ? 'accepted' : 'rejected' }) }),
@@ -350,7 +350,7 @@ export const api = {
   },
   openConversation: async (userId: string) => {
     const friends = await api.getFriends();
-    const target = friends.friends.find(u => u.id === userId);
+    const target = friends.friends.find((u: PublicUser) => u.id === userId);
     if (!target) throw new ApiError('Start a conversation with a VEXRA friend first.', 404);
     return request<any>('/api/community/dms', { method: 'POST', body: JSON.stringify({ username: target.username }) });
   },
@@ -393,9 +393,9 @@ export const api = {
     const user = (await api.me()).user;
     const catalog = await api.getShopCatalog();
     const product = catalog.products.find(item => item.id === productId);
-    return { order: { id: result.orderId, productId, productName: product?.name || '', category: product?.category || '', paymentMethod: 'tokens', amountDisplay: (product?.priceTokens || 0).toLocaleString('en-US') + ' Tokens', status: result.status === 'completed' ? 'completed' : 'pending', createdAt: new Date().toISOString() }, user };
+    return { order: { id: result.orderId, productId, productName: product?.name || '', category: product?.category || '', paymentMethod: 'tokens' as const, amountDisplay: (product?.priceTokens || 0).toLocaleString('en-US') + ' Tokens', status: (result.status === 'completed' ? 'completed' : 'pending') as 'completed' | 'pending', createdAt: new Date().toISOString() } as PurchaseOrder, user };
   },
-  createCheckoutSession: async (productId: string) => {
+  createCheckoutSession: async (productId: string): Promise<{ mode: 'stripe'; checkoutUrl: string; user?: UserProfile; order?: PurchaseOrder }> => {
     const result = await request<any>('/api/shop/products/' + encodeURIComponent(productId) + '/checkout', { method: 'POST' });
     return { mode: 'stripe', checkoutUrl: result.url };
   },
