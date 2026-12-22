@@ -65,31 +65,13 @@ export default function App() {
   }, [syncTheme]);
 
   useEffect(() => {
-    let active = true;
-    api
-      .demoLogin()
-      .then(async (res) => {
-        if (!active) return;
-        setAuthToken(res.token);
-        setUser(res.user);
-        syncTheme(res.user);
-        const dash = await api.getDashboard();
-        if (!active) return;
-        setDashboard(dash);
-        setUnreadMessages(dash.stats.unreadMessages);
-        setUnreadNotifications(dash.stats.unreadNotifications);
-      })
-      .catch(() => {
-        if (!active) return;
-        setUser(null);
-      })
-      .finally(() => {
-        if (active) setBooting(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [syncTheme]);
+    // Never create or sign in to a demo account automatically on launch.
+    // Authentication must be initiated explicitly by the user.
+    setAuthToken(null);
+    setUser(null);
+    setDashboard(null);
+    setBooting(false);
+  }, []);
 
   useEffect(() => {
     if (!user) return;
