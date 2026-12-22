@@ -16,7 +16,68 @@ import type {
   UserSettings,
 } from '../types';
 
+const API_BASE_URL = (import.meta.env.VITE_VEXRA_API_URL || 'https://vexra.wtf').replace(/\\/+$/, '');
+
 let authToken: string | null = null;
+
+const defaultSettings: UserSettings = {
+  theme: 'obsidian',
+  compactMode: false,
+  reducedMotion: false,
+  privacy: { allowDMsFrom: 'friends', showOnlineStatus: true, allowFriendRequests: true, readReceipts: true },
+  notifications: { directMessages: true, mentions: true, serverAnnouncements: true, friendRequests: true, shopUpdates: true, soundEffects: true },
+  security: { loginAlerts: true, sessionTimeoutDays: 7 },
+};
+
+function mapVexraUser(auth: any, profile: any = {}): UserProfile {
+  const role = auth?.role === 'owner' || auth?.role === 'admin' ? 'admin' : auth?.role === 'staff' ? 'moderator' : 'member';
+  return {
+    id: auth?.id || '',
+    username: auth?.username || profile?.username || '',
+    displayName: profile?.displayName || auth?.username || '',
+    email: auth?.email || '',
+    avatarUrl: profile?.avatarUrl || '',
+    bannerUrl: profile?.backgroundUrl || '',
+    bio: profile?.bio || '',
+    pronouns: '',
+    status: 'offline',
+    customStatus: '',
+    role,
+    isPremium: false,
+    premiumTier: 'none',
+    tokens: 0,
+    badges: [],
+    ownedItems: [],
+    profileTheme: 'obsidian',
+    accentColor: profile?.accentColor || '#8b5cf6',
+    joinedAt: auth?.createdAt || profile?.createdAt || new Date().toISOString(),
+    serverProfiles: {},
+    friendsCount: 0,
+    serversCount: 0,
+    messagesCount: 0,
+    streakDays: 0,
+    twoFactorEnabled: false,
+    hasPassword: true,
+    accountStatus: auth?.accountStatus === 'suspended' ? 'suspended' : 'all-good',
+    settings: defaultSettings,
+  };
+}
+
+async function loadMainProfile(): Promise<any> {
+  return request<any>('/api/dashboard/profile');
+}
+
+async function completeAuthResponse(response: any): Promise<{ token: string; user: UserProfile; stripeConfigured: boolean }> {
+  if (!response?.token) throw new ApiError('The VEXRA server did not return a session token.', 502);
+  setAuthToken(response.token);
+  try {
+    const dashboard = await loadMainProfile();
+    return { token: response.token, user: mapVexraUser(dashboard.user || response.user, dashboard.profile), stripeConfigured: false };
+  } catch (error) {
+    setAuthToken(null);
+    throw error;
+  }
+}
 
 export function setAuthToken(token: string | null): void {
   authToken = token;
@@ -42,7 +103,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (authToken) {
     headers.Authorization = `Bearer ${authToken}`;
   }
-  const response = await fetch(path, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers,
   });
@@ -65,28 +126,49 @@ export const api = {
     request<{ token: string; user: UserProfile; stripeConfigured: boolean }>('/api/auth/demo', {
       method: 'POST',
     }),
-  register: (payload: { username: string; displayName: string; email: string; password: string }) =>
-    request<{ token: string; user: UserProfile; stripeConfigured: boolean }>('/api/auth/register', {
+  register: async (payload: { username: string; displayName: string; email: string; password: string }) => {
+    const response = await request<any>('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+    return completeAuthResponse(response);
+  },
+  login: async (payload: { email: string; password: string }) => {
+    const response = await request<any>('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  login: (payload: { email: string; password: string }) =>
-    request<{ token: string; user: UserProfile; stripeConfigured: boolean }>('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
-  me: () => request<{ user: UserProfile; stripeConfigured: boolean }>('/api/auth/me'),
+      body: JSON.stringify({ identifier: payload.email, password: payload.password }),
+    });
+    return completeAuthResponse(response);
+  },
+  logout: () => request<{ success: boolean }>('/api/auth/logout', { method: 'POST' }),
+  me: async () => {
+    const response = await request<any>('/api/auth/me');
+    const dashboard = await loadMainProfile();
+    return { user: mapVexraUser(response.user, dashboard.profile), stripeConfigured: false };
+  },
 
   // Dashboard
-  getDashboard: () => request<DashboardPayload>('/api/dashboard'),
+  getDashboard: async (): Promise<DashboardPayload> => {
+    const response = await loadMainProfile();
+    const user = mapVexraUser(response.user, response.profile);
+    return {
+      user,
+      stats: { friendsOnline: 0, friendsTotal: 0, serversJoined: 0, unreadMessages: 0, unreadNotifications: 0 },
+      recentActivity: [],
+      quickServers: [],
+      recentConversations: [],
+    };
+  },
 
   // Profile & Settings
-  updateProfile: (payload: Partial<UserProfile>) =>
-    request<{ user: UserProfile }>('/api/profile', {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
+  updateProfile: async (payload: Partial<UserProfile>) => {
+    const body: Record<string, unknown> = {};
+    if (payload.username !== undefined) body.username = payload.username;
+    if (payload.displayName !== undefined) body.displayName = payload.displayName;
+    if (payload.bio !== undefined) body.bio = payload.bio;
+    if (payload.avatarUrl !== undefined) body.avatarUrl = payload.avatarUrl;
+    if (payload.bannerUrl !== undefined) body.backgroundUrl = payload.bannerUrl;
+    if (payload.accentColor !== undefined) body.accentColor = payload.accentColor;
+    const response = await request<any>('/api/dashboard/profile', { method: 'PUT', body: JSON.stringify(body) });
+    return { user: mapVexraUser(response.user, response.profile) };
+  },
   updateServerProfile: (serverId: string, payload: Partial<ServerProfileOverride>) =>
     request<{ user: UserProfile }>(`/api/profile/servers/${encodeURIComponent(serverId)}`, {
       method: 'PATCH',
