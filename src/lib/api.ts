@@ -321,7 +321,10 @@ export const api = {
     }));
     return { products, stripeConfigured: products.some(p => p.priceUsd !== undefined) };
   },
-  getShopHistory: async () => { throw new ApiError('The live VEXRA API does not expose per-user order history yet.', 501); },
+  getShopHistory: async () => {
+    const data = await request<any>('/api/shop/orders/history');
+    return { orders: (data.orders || []).map((o: any) => ({ id: o.id, productId: o.productId || '', productName: o.productName, category: o.category, paymentMethod: o.paymentMethod, amountDisplay: o.amountDisplay, status: o.status, createdAt: o.createdAt })) as PurchaseOrder[] };
+  },
   purchaseWithTokens: async (productId: string) => {
     const result = await request<any>('/api/shop/products/' + encodeURIComponent(productId) + '/purchase', { method: 'POST' });
     const user = (await api.me()).user;
