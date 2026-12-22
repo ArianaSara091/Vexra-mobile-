@@ -202,8 +202,8 @@ export const api = {
     const current = await loadMainProfile();
     return { user: mapVexraUser(response.user, current.profile, current.entitlements, current.wallet, current.badges) };
   },
-  updateServerProfile: async (_serverId: string, _payload: Partial<ServerProfileOverride>) => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
-  resetServerProfile: async (_serverId: string) => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
+  updateServerProfile: async (_serverId: string, _payload: Partial<ServerProfileOverride>): Promise<{ user: UserProfile }> => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
+  resetServerProfile: async (_serverId: string): Promise<{ user: UserProfile }> => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
   updateSettings: async (payload: Partial<UserSettings>) => {
     const next = { ...readLocalSettings(), ...payload };
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
@@ -219,16 +219,16 @@ export const api = {
     const current = await loadMainProfile();
     return { user: mapVexraUser(data.user, current.profile, current.entitlements, current.wallet, current.badges) };
   },
-  updatePhone: async (_phone: string) => { throw new ApiError('Phone number updates are not supported by the live VEXRA API.', 501); },
+  updatePhone: async (_phone: string): Promise<{ user: UserProfile }> => { throw new ApiError('Phone number updates are not supported by the live VEXRA API.', 501); },
   changePassword: async (payload: { currentPassword?: string; newPassword: string }) => {
     if (!payload.currentPassword) throw new ApiError('Enter your current password.', 400);
     await request<any>('/api/auth/change-password', { method: 'POST', body: JSON.stringify(payload) });
     return { ok: true, user: (await api.me()).user };
   },
-  updateAccountSecurity: async (_payload: { smsBackupEnabled?: boolean; twoFactorEnabled?: boolean }) => { throw new ApiError('Two-factor and SMS backup settings are not exposed by the live VEXRA API yet.', 501); },
-  addSecurityKey: async (_label: string) => { throw new ApiError('Security keys are not supported by the live VEXRA API yet.', 501); },
-  removeSecurityKey: async (_keyId: string) => { throw new ApiError('Security keys are not supported by the live VEXRA API yet.', 501); },
-  generateBackupCodes: async () => { throw new ApiError('Backup codes are not supported by the live VEXRA API yet.', 501); },
+  updateAccountSecurity: async (_payload: { smsBackupEnabled?: boolean; twoFactorEnabled?: boolean }): Promise<{ user: UserProfile }> => { throw new ApiError('Two-factor and SMS backup settings are not exposed by the live VEXRA API yet.', 501); },
+  addSecurityKey: async (_label: string): Promise<{ user: UserProfile }> => { throw new ApiError('Security keys are not supported by the live VEXRA API yet.', 501); },
+  removeSecurityKey: async (_keyId: string): Promise<{ user: UserProfile }> => { throw new ApiError('Security keys are not supported by the live VEXRA API yet.', 501); },
+  generateBackupCodes: async (): Promise<{ user: UserProfile; codes: string[] }> => { throw new ApiError('Backup codes are not supported by the live VEXRA API yet.', 501); },
   disableAccount: async () => { throw new ApiError('Account deactivation is not exposed by the live VEXRA API yet.', 501); },
   deleteAccount: async () => { throw new ApiError('Account deletion requires a password confirmation in VEXRA. Use the website account settings.', 501); },
   getRestrictedAccounts: async () => {
