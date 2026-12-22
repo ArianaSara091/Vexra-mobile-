@@ -16,9 +16,10 @@ import type {
   UserSettings,
 } from '../types';
 
-const API_BASE_URL = (import.meta.env.VITE_VEXRA_API_URL || 'https://vexra.wtf').replace(/\\/+$/, '');
+const API_BASE_URL = (import.meta.env.VITE_VEXRA_API_URL || 'https://vexra.wtf').replace(/\/+$/, '');
 
 let authToken: string | null = null;
+const messageCache = new Map<string, ChatMessage>();
 
 const defaultSettings: UserSettings = {
   theme: 'obsidian',
@@ -29,7 +30,16 @@ const defaultSettings: UserSettings = {
   security: { loginAlerts: true, sessionTimeoutDays: 7 },
 };
 
-function mapVexraUser(auth: any, profile: any = {}): UserProfile {
+const SETTINGS_STORAGE_KEY = 'vexra.mobile.settings';
+const WISHLIST_STORAGE_KEY = 'vexra.mobile.wishlist';
+function readLocalSettings(): UserSettings {
+  try {
+    const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    return saved ? { ...defaultSettings, ...JSON.parse(saved) } : defaultSettings;
+  } catch { return defaultSettings; }
+}
+
+function mapVexraUser(auth: any, profile: any = {}, entitlements: any = {}, wallet: any = {}, badgeData: any[] = []): UserProfile {
   const role = auth?.role === 'owner' || auth?.role === 'admin' ? 'admin' : auth?.role === 'staff' ? 'moderator' : 'member';
   return {
     id: auth?.id || '',
@@ -43,11 +53,12 @@ function mapVexraUser(auth: any, profile: any = {}): UserProfile {
     status: 'offline',
     customStatus: '',
     role,
-    isPremium: false,
-    premiumTier: 'none',
-    tokens: 0,
-    badges: [],
-    ownedItems: [],
+    isPremium: Boolean(entitlements?.hasPremium),
+    premiumTier: entitlements?.hasPremium ? 'plus' : 'none',
+    tokens: Number(wallet?.balance || 0),
+    badges: badgeData.filter((b: any) => b.earned).map((b: any) => ({ id: b.id, label: b.name || b.label || b.id, description: b.description || '', accent: b.color || '#8b5cf6' })),
+    ownedItems: Array.isArray(wallet?.ownedItems) ? wallet.ownedItems : [],
+    wishlist: (() => { try { return JSON.parse(localStorage.getItem(WISHLIST_STORAGE_KEY) || '[]'); } catch { return []; } })(),
     profileTheme: 'obsidian',
     accentColor: profile?.accentColor || '#8b5cf6',
     joinedAt: auth?.createdAt || profile?.createdAt || new Date().toISOString(),
@@ -59,12 +70,22 @@ function mapVexraUser(auth: any, profile: any = {}): UserProfile {
     twoFactorEnabled: false,
     hasPassword: true,
     accountStatus: auth?.accountStatus === 'suspended' ? 'suspended' : 'all-good',
-    settings: defaultSettings,
+    settings: readLocalSettings(),
   };
 }
 
 async function loadMainProfile(): Promise<any> {
-  return request<any>('/api/dashboard/profile');
+  const [profile, badgeResult, wallet] = await Promise.all([
+    request<any>('/api/dashboard/profile'),
+    request<any>('/api/badges').catch(() => ({ entitlements: {}, badges: [] })),
+    Promise.all([
+      request<any>('/api/shop/tokens').catch(() => ({ balance: 0 })),
+      request<any>('/api/shop/orders/history').catch(() => ({ orders: [] })),
+    ]),
+  ]);
+  const walletData = wallet[0] || { balance: 0 };
+  const ownedItems = (wallet[1]?.orders || []).filter((o: any) => o.status === 'completed' || o.status === 'paid').map((o: any) => o.productId).filter(Boolean);
+  return { ...profile, entitlements: badgeResult.entitlements || {}, badges: badgeResult.badges || [], wallet: { ...walletData, ownedItems } };
 }
 
 async function completeAuthResponse(response: any): Promise<{ token: string; user: UserProfile; stripeConfigured: boolean }> {
@@ -72,7 +93,7 @@ async function completeAuthResponse(response: any): Promise<{ token: string; use
   setAuthToken(response.token);
   try {
     const dashboard = await loadMainProfile();
-    return { token: response.token, user: mapVexraUser(dashboard.user || response.user, dashboard.profile), stripeConfigured: false };
+    return { token: response.token, user: mapVexraUser(dashboard.user || response.user, dashboard.profile, dashboard.entitlements, dashboard.wallet, dashboard.badges), stripeConfigured: false };
   } catch (error) {
     setAuthToken(null);
     throw error;
@@ -141,24 +162,32 @@ export const api = {
   me: async () => {
     const response = await request<any>('/api/auth/me');
     const dashboard = await loadMainProfile();
-    return { user: mapVexraUser(response.user, dashboard.profile), stripeConfigured: false };
+    return { user: mapVexraUser(response.user, dashboard.profile, dashboard.entitlements, dashboard.wallet, dashboard.badges), stripeConfigured: false };
   },
 
   // Dashboard
   getDashboard: async (): Promise<DashboardPayload> => {
-    const response = await loadMainProfile();
-    const user = mapVexraUser(response.user, response.profile);
+    const [response, friendsData, serversData, conversationsData] = await Promise.all([
+      loadMainProfile(), api.getFriends(), api.getServers(), api.getConversations(),
+    ]);
+    const friendsOnline = friendsData.friends.filter(friend => friend.status === 'online').length;
+    const user = mapVexraUser(response.user, response.profile, response.entitlements, response.wallet, response.badges);
+    user.friendsCount = friendsData.friends.length;
+    user.serversCount = serversData.servers.length;
     return {
       user,
-      stats: { friendsOnline: 0, friendsTotal: 0, serversJoined: 0, unreadMessages: 0, unreadNotifications: 0 },
+      stats: { friendsOnline, friendsTotal: friendsData.friends.length, serversJoined: serversData.servers.length, unreadMessages: 0, unreadNotifications: 0 },
       recentActivity: [],
-      quickServers: [],
-      recentConversations: [],
+      quickServers: serversData.servers.slice(0, 4).map(server => ({ id: server.id, name: server.name, acronym: server.acronym, iconUrl: server.iconUrl, accentColor: server.accentColor, unreadCount: 0, onlineCount: 0 })),
+      recentConversations: conversationsData.conversations.slice(0, 5),
     };
   },
 
   // Profile & Settings
   updateProfile: async (payload: Partial<UserProfile>) => {
+    const supported = new Set(['username', 'displayName', 'bio', 'avatarUrl', 'bannerUrl', 'accentColor', 'wishlist']);
+    const unsupported = Object.keys(payload).filter(key => !supported.has(key));
+    if (unsupported.length) throw new ApiError('These mobile profile fields are not supported by the live VEXRA profile API: ' + unsupported.join(', '), 501);
     const body: Record<string, unknown> = {};
     if (payload.username !== undefined) body.username = payload.username;
     if (payload.displayName !== undefined) body.displayName = payload.displayName;
@@ -166,232 +195,216 @@ export const api = {
     if (payload.avatarUrl !== undefined) body.avatarUrl = payload.avatarUrl;
     if (payload.bannerUrl !== undefined) body.backgroundUrl = payload.bannerUrl;
     if (payload.accentColor !== undefined) body.accentColor = payload.accentColor;
+    if (payload.wishlist !== undefined) localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(payload.wishlist));
     const response = await request<any>('/api/dashboard/profile', { method: 'PUT', body: JSON.stringify(body) });
-    return { user: mapVexraUser(response.user, response.profile) };
+    const current = await loadMainProfile();
+    return { user: mapVexraUser(response.user, current.profile, current.entitlements, current.wallet, current.badges) };
   },
-  updateServerProfile: (serverId: string, payload: Partial<ServerProfileOverride>) =>
-    request<{ user: UserProfile }>(`/api/profile/servers/${encodeURIComponent(serverId)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
-  resetServerProfile: (serverId: string) =>
-    request<{ user: UserProfile }>(`/api/profile/servers/${encodeURIComponent(serverId)}`, {
-      method: 'DELETE',
-    }),
-  updateSettings: (payload: Partial<UserSettings>) =>
-    request<{ user: UserProfile }>('/api/settings', {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
-  getSessions: () => request<{ sessions: SessionRecord[] }>('/api/sessions'),
-  revokeSession: (id: string) =>
-    request<{ ok: boolean; revokedCurrent: boolean }>(`/api/sessions/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    }),
+  updateServerProfile: async (_serverId: string, _payload: Partial<ServerProfileOverride>) => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
+  resetServerProfile: async (_serverId: string) => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
+  updateSettings: async (payload: Partial<UserSettings>) => {
+    const next = { ...readLocalSettings(), ...payload };
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+    const user = (await api.me()).user;
+    return { user: { ...user, settings: next } };
+  },
+  getSessions: () => request<{ sessions: SessionRecord[] }>('/api/auth/sessions'),
+  revokeSession: (id: string) => request<{ ok: boolean; revokedCurrent: boolean }>('/api/auth/sessions/' + encodeURIComponent(id), { method: 'DELETE' }),
 
   // Account Settings
-  updateUsername: (username: string) =>
-    request<{ user: UserProfile }>('/api/account/username', {
-      method: 'PATCH',
-      body: JSON.stringify({ username }),
-    }),
-  updatePhone: (phone: string) =>
-    request<{ user: UserProfile }>('/api/account/phone', {
-      method: 'PATCH',
-      body: JSON.stringify({ phone }),
-    }),
-  changePassword: (payload: { currentPassword?: string; newPassword: string }) =>
-    request<{ ok: boolean; user: UserProfile }>('/api/account/password', {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
-  updateAccountSecurity: (payload: { smsBackupEnabled?: boolean; twoFactorEnabled?: boolean }) =>
-    request<{ user: UserProfile }>('/api/account/security', {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
-  addSecurityKey: (label: string) =>
-    request<{ user: UserProfile }>('/api/account/security-keys', {
-      method: 'POST',
-      body: JSON.stringify({ label }),
-    }),
-  removeSecurityKey: (keyId: string) =>
-    request<{ user: UserProfile }>(`/api/account/security-keys/${encodeURIComponent(keyId)}`, {
-      method: 'DELETE',
-    }),
-  generateBackupCodes: () =>
-    request<{ codes: string[]; user: UserProfile }>('/api/account/backup-codes', {
-      method: 'POST',
-    }),
-  disableAccount: () =>
-    request<{ ok: boolean }>('/api/account/disable', {
-      method: 'POST',
-    }),
-  deleteAccount: () =>
-    request<{ ok: boolean }>('/api/account', {
-      method: 'DELETE',
-    }),
-  getRestrictedAccounts: () =>
-    request<{ blocked: PublicUser[]; ignored: PublicUser[] }>('/api/social/restricted'),
-  updateRestrictedAccount: (payload: {
-    userId: string;
-    list: 'blocked' | 'ignored';
-    action: 'add' | 'remove';
-  }) =>
-    request<{ blocked: PublicUser[]; ignored: PublicUser[]; user: UserProfile }>('/api/social/restricted', {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
-  getRestrictedAccounts: () =>
-    request<{ blocked: PublicUser[]; ignored: PublicUser[] }>('/api/social/restricted'),
-  updateRestrictedAccount: (payload: {
-    userId: string;
-    list: 'blocked' | 'ignored';
-    action: 'add' | 'remove';
-  }) =>
-    request<{ blocked: PublicUser[]; ignored: PublicUser[]; user: UserProfile }>('/api/social/restricted', {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
+  updateUsername: async (username: string) => {
+    const data = await request<any>('/api/dashboard/profile', { method: 'PUT', body: JSON.stringify({ username }) });
+    const current = await loadMainProfile();
+    return { user: mapVexraUser(data.user, current.profile, current.entitlements, current.wallet, current.badges) };
+  },
+  updatePhone: async (_phone: string) => { throw new ApiError('Phone number updates are not supported by the live VEXRA API.', 501); },
+  changePassword: async (payload: { currentPassword?: string; newPassword: string }) => {
+    if (!payload.currentPassword) throw new ApiError('Enter your current password.', 400);
+    await request<any>('/api/auth/change-password', { method: 'POST', body: JSON.stringify(payload) });
+    return { ok: true, user: (await api.me()).user };
+  },
+  updateAccountSecurity: async (_payload: { smsBackupEnabled?: boolean; twoFactorEnabled?: boolean }) => { throw new ApiError('Two-factor and SMS backup settings are not exposed by the live VEXRA API yet.', 501); },
+  addSecurityKey: async (_label: string) => { throw new ApiError('Security keys are not supported by the live VEXRA API yet.', 501); },
+  removeSecurityKey: async (_keyId: string) => { throw new ApiError('Security keys are not supported by the live VEXRA API yet.', 501); },
+  generateBackupCodes: async () => { throw new ApiError('Backup codes are not supported by the live VEXRA API yet.', 501); },
+  disableAccount: async () => { throw new ApiError('Account deactivation is not exposed by the live VEXRA API yet.', 501); },
+  deleteAccount: async () => { throw new ApiError('Account deletion requires a password confirmation in VEXRA. Use the website account settings.', 501); },
+  getRestrictedAccounts: async () => {
+    const data = await request<any>('/api/friends');
+    const blocked = (data.blocked || []).map((u: any) => ({ id: u.userId, username: u.username, displayName: u.username, avatarUrl: '', status: 'offline', customStatus: '', role: 'member', isPremium: false, badges: [] }));
+    return { blocked, ignored: [] as PublicUser[] };
+  },
+  updateRestrictedAccount: async (payload: { userId: string; list: 'blocked' | 'ignored'; action: 'add' | 'remove' }) => {
+    if (payload.list === 'ignored') throw new ApiError('Ignore lists are not supported by the VEXRA website yet.', 501);
+    await request<any>('/api/friends/blocks/' + encodeURIComponent(payload.userId), { method: payload.action === 'add' ? 'POST' : 'DELETE' });
+    return api.getRestrictedAccounts();
+  },
 
   // Servers & Community
-  getServers: () => request<{ servers: CommunityServer[] }>('/api/servers'),
-  createServer: (payload: { name: string; description: string; category: string; accentColor: string }) =>
-    request<{ server: CommunityServer }>('/api/servers', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  joinServer: (serverId: string) =>
-    request<{ server: CommunityServer }>(`/api/servers/${encodeURIComponent(serverId)}/join`, {
-      method: 'POST',
-    }),
-  joinByCode: (inviteCode: string) =>
-    request<{ server: CommunityServer }>('/api/servers/join-by-code', {
-      method: 'POST',
-      body: JSON.stringify({ inviteCode }),
-    }),
-  updateServer: (serverId: string, payload: { name?: string; description?: string; regenerateInvite?: boolean }) =>
-    request<{ server: CommunityServer }>(`/api/servers/${encodeURIComponent(serverId)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
-  createChannel: (
-    serverId: string,
-    payload: { name: string; category: string; type: 'text' | 'announcement' | 'voice'; topic?: string }
-  ) =>
-    request<{ channel: CommunityServer['channels'][number] }>(
-      `/api/servers/${encodeURIComponent(serverId)}/channels`,
-      {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      }
-    ),
-  getServerMembers: (serverId: string) =>
-    request<{
-      members: Array<PublicUser & { serverRole: { name: string; color: string } }>;
-    }>(`/api/servers/${encodeURIComponent(serverId)}/members`),
-  getChannelMessages: (serverId: string, channelId: string) =>
-    request<{ messages: ChatMessage[] }>(
-      `/api/servers/${encodeURIComponent(serverId)}/channels/${encodeURIComponent(channelId)}/messages`
-    ),
-  sendChannelMessage: (
-    serverId: string,
-    channelId: string,
-    payload: {
-      content: string;
-      attachments?: Omit<MessageAttachment, 'id'>[];
-      replyTo?: { authorName: string; content: string };
-    }
-  ) =>
-    request<{ message: ChatMessage }>(
-      `/api/servers/${encodeURIComponent(serverId)}/channels/${encodeURIComponent(channelId)}/messages`,
-      {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      }
-    ),
-  reactToMessage: (messageId: string, emoji: string) =>
-    request<{ message: ChatMessage }>(`/api/messages/${encodeURIComponent(messageId)}/react`, {
-      method: 'POST',
-      body: JSON.stringify({ emoji }),
-    }),
+  getServers: async (): Promise<{ servers: CommunityServer[] }> => {
+    const data = await request<any>('/api/community/servers');
+    const servers = await Promise.all((data.servers || []).map(async (s: any) => {
+      const [ch, members] = await Promise.all([
+        request<any>('/api/community/servers/' + encodeURIComponent(s.id) + '/channels'),
+        request<any>('/api/community/servers/' + encodeURIComponent(s.id) + '/members'),
+      ]);
+      const channels = (ch.channels || []).map((x: any) => ({ id: x.id, serverId: s.id, category: 'general', name: x.name, type: 'text' as const, topic: '', unreadCount: 0 }));
+      return { id: s.id, name: s.name, acronym: String(s.name).slice(0, 2).toUpperCase(), description: s.description || '', category: 'community', accentColor: '#8b5cf6', memberCount: (members.members || []).length, onlineCount: 0, inviteCode: '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels, roles: [] };
+    }));
+    return { servers };
+  },
+  createServer: async (payload: { name: string; description: string; category: string; accentColor: string }): Promise<{ server: CommunityServer }> => {
+    const data = await request<any>('/api/community/servers', { method: 'POST', body: JSON.stringify(payload) });
+    const s = data.server;
+    const ch = data.channels?.[0];
+    return { server: { id: s.id, name: s.name, acronym: s.name.slice(0, 2).toUpperCase(), description: s.description, category: 'community', accentColor: payload.accentColor || '#8b5cf6', memberCount: 1, onlineCount: 1, inviteCode: '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: ch ? [{ id: ch.id, serverId: s.id, category: 'general', name: ch.name, type: 'text', topic: '', unreadCount: 0 }] : [], roles: [] } };
+  },
+  joinServer: async (_serverId: string) => { throw new ApiError('Join using a VEXRA community invite code.', 501); },
+  joinByCode: async (inviteCode: string): Promise<{ server: CommunityServer }> => {
+    const data = await request<any>('/api/community/invites/' + encodeURIComponent(inviteCode) + '/redeem', { method: 'POST' });
+    const s = data.server;
+    return { server: { id: s.id, name: s.name, acronym: String(s.name).slice(0, 2).toUpperCase(), description: s.description || '', category: 'community', accentColor: '#8b5cf6', memberCount: 0, onlineCount: 0, inviteCode: '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: [], roles: [] } };
+  },
+  updateServer: async (_serverId: string, _payload: { name?: string; description?: string; regenerateInvite?: boolean }) => { throw new ApiError('Community server editing is not supported by the live VEXRA API yet.', 501); },
+  createChannel: async (serverId: string, payload: { name: string; category: string; type: 'text' | 'announcement' | 'voice'; topic?: string }) => {
+    if (payload.type !== 'text') throw new ApiError('The live VEXRA community API currently supports text channels only.', 501);
+    const data = await request<any>('/api/community/servers/' + encodeURIComponent(serverId) + '/channels', { method: 'POST', body: JSON.stringify({ name: payload.name }) });
+    return { channel: { id: data.channel.id, serverId, category: 'general', name: data.channel.name, type: 'text', topic: '', unreadCount: 0 } };
+  },
+  getServerMembers: async (serverId: string): Promise<{ members: Array<PublicUser & { serverRole: { name: string; color: string } }> }> => {
+    const data = await request<any>('/api/community/servers/' + encodeURIComponent(serverId) + '/members');
+    return { members: (data.members || []).map((m: any) => ({ id: m.id, username: m.username, displayName: m.username, avatarUrl: '', status: 'offline' as const, customStatus: '', role: 'member' as const, isPremium: false, badges: [], serverRole: { name: m.role, color: '#8b5cf6' } })) };
+  },
+  getChannelMessages: async (_serverId: string, channelId: string) => {
+    const data = await request<any>('/api/community/channels/' + encodeURIComponent(channelId) + '/messages');
+    const messages: ChatMessage[] = (data.messages || []).map((m: any) => ({ id: m.id, targetType: 'channel', targetId: channelId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] }));
+    messages.forEach(m => messageCache.set(m.id, m));
+    return { messages };
+  },
+  sendChannelMessage: async (_serverId: string, channelId: string, payload: { content: string; attachments?: Omit<MessageAttachment, 'id'>[]; replyTo?: { authorName: string; content: string } }): Promise<{ message: ChatMessage }> => {
+    if (payload.attachments?.length || payload.replyTo) throw new ApiError('Attachments and replies are not supported by the live VEXRA community API yet.', 501);
+    const data = await request<any>('/api/community/channels/' + encodeURIComponent(channelId) + '/messages', { method: 'POST', body: JSON.stringify({ content: payload.content }) });
+    const m = data.message;
+    const message: ChatMessage = { id: m.id, targetType: 'channel', targetId: channelId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] };
+    messageCache.set(message.id, message);
+    return { message };
+  },
+  reactToMessage: async (messageId: string, emoji: string) => {
+    const cached = messageCache.get(messageId);
+    if (!cached || cached.targetType !== 'channel') throw new ApiError('Reactions are available for community channel messages only.', 501);
+    await request<any>('/api/community/messages/' + encodeURIComponent(messageId) + '/reactions', { method: 'POST', body: JSON.stringify({ emoji }) });
+    const data = await request<any>('/api/community/channels/' + encodeURIComponent(cached.targetId) + '/reactions');
+    const reactions = (data.reactions || []).filter((r: any) => r.message_id === messageId).map((r: any) => ({ emoji: r.emoji, count: Number(r.count), reactedByMe: Boolean(r.mine) }));
+    const message = { ...cached, reactions };
+    messageCache.set(messageId, message);
+    return { message };
+  },
 
   // Friends
-  getFriends: () =>
-    request<{ friends: PublicUser[]; requests: FriendRequestItem[]; suggested: PublicUser[] }>('/api/friends'),
-  sendFriendRequest: (username: string, note?: string) =>
-    request<{ request: FriendRequestItem }>('/api/friends/request', {
-      method: 'POST',
-      body: JSON.stringify({ username, ...(note?.trim() ? { note: note.trim().slice(0, 120) } : {}) }),
-    }),
+  getFriends: async () => {
+    const data = await request<any>('/api/friends');
+    const toPublic = (u: any): PublicUser => ({ id: u.userId, username: u.username, displayName: u.username, avatarUrl: '', status: u.online ? 'online' : 'offline', customStatus: '', role: 'member', isPremium: false, badges: [] });
+    const friends = (data.friends || []).map(toPublic);
+    const requests: FriendRequestItem[] = [
+      ...(data.incoming || []).map((r: any) => ({ id: r.id, direction: 'incoming' as const, user: toPublic(r), createdAt: r.createdAt })),
+      ...(data.outgoing || []).map((r: any) => ({ id: r.id, direction: 'outgoing' as const, user: toPublic(r), createdAt: r.createdAt })),
+    ];
+    return { friends, requests, suggested: [] };
+  },
+  sendFriendRequest: async (username: string, _note?: string) => {
+    const query = username.replace(/^@/, '');
+    const found = await request<any>('/api/friends/search?q=' + encodeURIComponent(query));
+    const target = (found.users || []).find((u: any) => u.username.toLowerCase() === query.toLowerCase());
+    if (!target) throw new ApiError('VEXRA user not found.', 404);
+    await request<any>('/api/friends/requests', { method: 'POST', body: JSON.stringify({ userId: target.userId }) });
+    return { request: { id: '', direction: 'outgoing', user: { id: target.userId, username: target.username, displayName: target.username, avatarUrl: '', status: 'offline', customStatus: '', role: 'member', isPremium: false, badges: [] }, createdAt: new Date().toISOString() } };
+  },
   respondFriendRequest: (requestId: string, action: 'accept' | 'decline') =>
-    request<{ ok: boolean }>(`/api/friends/${encodeURIComponent(requestId)}/respond`, {
-      method: 'POST',
-      body: JSON.stringify({ action }),
-    }),
+    request<any>('/api/friends/requests/' + encodeURIComponent(requestId), { method: 'PATCH', body: JSON.stringify({ decision: action === 'accept' ? 'accepted' : 'rejected' }) }),
   removeFriend: (friendId: string) =>
-    request<{ ok: boolean }>(`/api/friends/${encodeURIComponent(friendId)}`, {
-      method: 'DELETE',
-    }),
+    request<any>('/api/friends/' + encodeURIComponent(friendId), { method: 'DELETE' }),
 
   // Direct Messages
-  getConversations: () => request<{ conversations: ConversationPreview[] }>('/api/conversations'),
-  openConversation: (userId: string) =>
-    request<{ conversation: ConversationPreview }>('/api/conversations', {
-      method: 'POST',
-      body: JSON.stringify({ userId }),
-    }),
-  getDirectMessages: (conversationId: string) =>
-    request<{ messages: ChatMessage[] }>(`/api/conversations/${encodeURIComponent(conversationId)}/messages`),
-  sendDirectMessage: (
-    conversationId: string,
-    payload: { content: string; attachments?: Omit<MessageAttachment, 'id'>[] }
-  ) =>
-    request<{ message: ChatMessage }>(`/api/conversations/${encodeURIComponent(conversationId)}/messages`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+  getConversations: async (): Promise<{ conversations: ConversationPreview[] }> => {
+    const data = await request<any>('/api/community/dms');
+    return { conversations: (data.conversations || []).map((c: any) => ({ id: c.id, participant: { id: c.user.id, username: c.user.username, displayName: c.user.username, avatarUrl: '', status: 'offline', customStatus: '', role: 'member', isPremium: false, badges: [] }, lastMessage: c.lastMessage || '', lastMessageAt: c.updatedAt, lastMessageAuthorId: '', unreadCount: 0 })) };
+  },
+  openConversation: async (userId: string) => {
+    const friends = await api.getFriends();
+    const target = friends.friends.find(u => u.id === userId);
+    if (!target) throw new ApiError('Start a conversation with a VEXRA friend first.', 404);
+    return request<any>('/api/community/dms', { method: 'POST', body: JSON.stringify({ username: target.username }) });
+  },
+  getDirectMessages: async (conversationId: string) => {
+    const data = await request<any>('/api/community/dms/' + encodeURIComponent(conversationId) + '/messages');
+    const messages: ChatMessage[] = (data.messages || []).map((m: any) => ({ id: m.id, targetType: 'dm', targetId: conversationId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] }));
+    messages.forEach(m => messageCache.set(m.id, m));
+    return { messages };
+  },
+  sendDirectMessage: async (conversationId: string, payload: { content: string; attachments?: Omit<MessageAttachment, 'id'>[] }): Promise<{ message: ChatMessage }> => {
+    if (payload.attachments?.length) throw new ApiError('File attachments are not supported by VEXRA DMs yet.', 501);
+    const data = await request<any>('/api/community/dms/' + encodeURIComponent(conversationId) + '/messages', { method: 'POST', body: JSON.stringify({ content: payload.content }) });
+    const m = data.message;
+    const message: ChatMessage = { id: m.id, targetType: 'dm', targetId: conversationId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] };
+    messageCache.set(message.id, message);
+    return { message };
+  },
 
   // Notifications
-  getNotifications: () => request<{ notifications: NotificationItem[] }>('/api/notifications'),
-  markAllNotificationsRead: () => request<{ ok: boolean }>('/api/notifications/read-all', { method: 'POST' }),
-  markNotificationRead: (id: string) =>
-    request<{ ok: boolean }>(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' }),
+  getNotifications: async () => ({ notifications: [] as NotificationItem[] }),
+  markAllNotificationsRead: async () => ({ ok: true }),
+  markNotificationRead: async (_id: string) => ({ ok: true }),
 
   // Shop
-  getShopCatalog: () => request<{ products: ShopProduct[]; stripeConfigured: boolean }>('/api/shop/catalog'),
-  getShopHistory: () => request<{ orders: PurchaseOrder[] }>('/api/shop/history'),
-  purchaseWithTokens: (productId: string) =>
-    request<{ order: PurchaseOrder; user: UserProfile }>('/api/shop/purchase', {
-      method: 'POST',
-      body: JSON.stringify({ productId }),
-    }),
-  createCheckoutSession: (productId: string) =>
-    request<{
-      mode: 'stripe' | 'stripe_test';
-      checkoutUrl?: string;
-      order?: PurchaseOrder;
-      user?: UserProfile;
-    }>('/api/shop/create-checkout-session', {
-      method: 'POST',
-      body: JSON.stringify({ productId }),
-    }),
+  getShopCatalog: async () => {
+    const data = await request<any>('/api/shop/products');
+    const products: ShopProduct[] = (data.products || []).map((p: any) => ({
+      id: p.id, name: p.name, category: p.rewardType === 'premium' ? 'premium' : p.rewardType === 'tokens' ? 'tokens' : p.rewardType === 'badge' ? 'badge' : 'theme',
+      subtitle: p.category || 'VEXRA', description: p.description || '', priceUsd: p.stripeEnabled ? Number(p.stripePriceCents || 0) / 100 : undefined,
+      priceTokens: p.tokenEnabled ? Number(p.tokenPrice || 0) : undefined, imageUrl: p.imageUrl || '', features: [],
+    }));
+    return { products, stripeConfigured: products.some(p => p.priceUsd !== undefined) };
+  },
+  getShopHistory: async () => {
+    const data = await request<any>('/api/shop/orders/history');
+    return { orders: (data.orders || []).map((o: any) => ({ id: o.id, productId: o.productId || '', productName: o.productName, category: o.category, paymentMethod: o.paymentMethod, amountDisplay: o.amountDisplay, status: o.status, createdAt: o.createdAt })) as PurchaseOrder[] };
+  },
+  purchaseWithTokens: async (productId: string) => {
+    const result = await request<any>('/api/shop/products/' + encodeURIComponent(productId) + '/purchase', { method: 'POST' });
+    const user = (await api.me()).user;
+    const catalog = await api.getShopCatalog();
+    const product = catalog.products.find(item => item.id === productId);
+    return { order: { id: result.orderId, productId, productName: product?.name || '', category: product?.category || '', paymentMethod: 'tokens', amountDisplay: (product?.priceTokens || 0).toLocaleString('en-US') + ' Tokens', status: result.status === 'completed' ? 'completed' : 'pending', createdAt: new Date().toISOString() }, user };
+  },
+  createCheckoutSession: async (productId: string) => {
+    const result = await request<any>('/api/shop/products/' + encodeURIComponent(productId) + '/checkout', { method: 'POST' });
+    return { mode: 'stripe', checkoutUrl: result.url };
+  },
 
   // Admin
-  getAdminOverview: () => request<AdminOverview>('/api/admin/overview'),
-  claimAdmin: (passcode: string) =>
-    request<{ ok: boolean; verified: boolean }>('/api/admin/claim', {
-      method: 'POST',
-      body: JSON.stringify({ passcode }),
-    }),
-  verifyAdmin: (passcode: string) =>
-    request<{ ok: boolean; verified: boolean }>('/api/admin/verify', {
-      method: 'POST',
-      body: JSON.stringify({ passcode }),
-    }),
-  adminUpdateUser: (userId: string, payload: { isPremium?: boolean; tokenDelta?: number; role?: string }) =>
-    request<{ ok: boolean }>(`/api/admin/users/${encodeURIComponent(userId)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
+  getAdminOverview: async (): Promise<AdminOverview> => {
+    const [status, overview, directory] = await Promise.all([
+      request<any>('/api/admin/status'),
+      request<any>('/api/admin/overview'),
+      request<any>('/api/admin/users'),
+    ]);
+    const m = overview.metrics || {};
+    const users = (directory.users || []).map((u: any) => ({
+      id: u.id, username: u.username, displayName: u.displayName || u.username, email: u.email || '',
+      role: (u.role === 'owner' || u.role === 'admin' ? 'admin' : u.role === 'staff' ? 'moderator' : 'member') as 'member' | 'moderator' | 'admin',
+      isPremium: Boolean(u.entitlements?.hasPremium), tokens: 0, status: 'offline' as const, joinedAt: u.createdAt,
+    }));
+    return {
+      configured: true, verified: Boolean(status.isAdmin), needsInitialClaim: false,
+      metrics: { totalUsers: Number(m.totalUsers || 0), premiumUsers: Number(m.activePremiumUsers || 0), totalServers: 0, totalMessages: 0, totalOrders: 0, tokensInCirculation: 0 },
+      users,
+    };
+  },
+  claimAdmin: async (_passcode: string) => { throw new ApiError('VEXRA owner access is assigned through the Owner badge; self-claim is disabled.', 403); },
+  verifyAdmin: async (_passcode: string) => { const s = await request<any>('/api/admin/status'); if (!s.isAdmin) throw new ApiError('Owner access is required.', 403); return { ok: true, verified: true }; },
+  adminUpdateUser: async (userId: string, payload: { isPremium?: boolean; tokenDelta?: number; role?: string }) => {
+    if (payload.tokenDelta !== undefined) await request<any>('/api/admin/tokens/users/' + encodeURIComponent(userId), { method: 'POST', body: JSON.stringify({ amount: payload.tokenDelta, reason: 'Mobile admin adjustment' }) });
+    if (payload.isPremium !== undefined || payload.role !== undefined) await request<any>('/api/admin/users/' + encodeURIComponent(userId) + '/entitlements', { method: 'PATCH', body: JSON.stringify({ ...(payload.isPremium !== undefined ? { hasPremium: payload.isPremium } : {}), ...(payload.role !== undefined ? { staffRole: payload.role === 'moderator' } : {}), reason: 'Mobile admin update' }) });
+    return { ok: true };
+  },
 };
