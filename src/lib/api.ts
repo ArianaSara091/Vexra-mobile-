@@ -180,6 +180,9 @@ export const api = {
 
   // Profile & Settings
   updateProfile: async (payload: Partial<UserProfile>) => {
+    const supported = new Set(['username', 'displayName', 'bio', 'avatarUrl', 'bannerUrl', 'accentColor', 'wishlist']);
+    const unsupported = Object.keys(payload).filter(key => !supported.has(key));
+    if (unsupported.length) throw new ApiError('These mobile profile fields are not supported by the live VEXRA profile API: ' + unsupported.join(', '), 501);
     const body: Record<string, unknown> = {};
     if (payload.username !== undefined) body.username = payload.username;
     if (payload.displayName !== undefined) body.displayName = payload.displayName;
