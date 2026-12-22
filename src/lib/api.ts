@@ -18,7 +18,8 @@ import type {
 
 const API_BASE_URL = (import.meta.env.VITE_VEXRA_API_URL || 'https://vexra.wtf').replace(/\/+$/, '');
 
-let authToken: string | null = null;
+const AUTH_TOKEN_STORAGE_KEY = 'vexra.mobile.auth-token';
+let authToken: string | null = (() => { try { return localStorage.getItem(AUTH_TOKEN_STORAGE_KEY); } catch { return null; } })();
 const messageCache = new Map<string, ChatMessage>();
 
 const defaultSettings: UserSettings = {
@@ -102,6 +103,7 @@ async function completeAuthResponse(response: any): Promise<{ token: string; use
 
 export function setAuthToken(token: string | null): void {
   authToken = token;
+  try { if (token) localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token); else localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY); } catch { /* Keep the in-memory session if storage is unavailable. */ }
 }
 
 export function getAuthToken(): string | null {
@@ -143,10 +145,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export const api = {
   // Auth
-  demoLogin: () =>
-    request<{ token: string; user: UserProfile; stripeConfigured: boolean }>('/api/auth/demo', {
-      method: 'POST',
-    }),
+  demoLogin: async () => { throw new ApiError('Demo accounts are disabled. Sign in with your VEXRA account.', 403); },
   register: async (payload: { username: string; displayName: string; email: string; password: string }) => {
     const response = await request<any>('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) });
     return completeAuthResponse(response);
@@ -158,7 +157,10 @@ export const api = {
     });
     return completeAuthResponse(response);
   },
-  logout: () => request<{ success: boolean }>('/api/auth/logout', { method: 'POST' }),
+  logout: async () => {
+    try { return await request<{ success: boolean }>('/api/auth/logout', { method: 'POST' }); }
+    finally { setAuthToken(null); messageCache.clear(); }
+  },
   me: async () => {
     const response = await request<any>('/api/auth/me');
     const dashboard = await loadMainProfile();
