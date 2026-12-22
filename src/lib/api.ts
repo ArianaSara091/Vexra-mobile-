@@ -281,11 +281,13 @@ export const api = {
     messages.forEach(m => messageCache.set(m.id, m));
     return { messages };
   },
-  sendChannelMessage: async (_serverId: string, channelId: string, payload: { content: string; attachments?: Omit<MessageAttachment, 'id'>[]; replyTo?: { authorName: string; content: string } }) => {
+  sendChannelMessage: async (_serverId: string, channelId: string, payload: { content: string; attachments?: Omit<MessageAttachment, 'id'>[]; replyTo?: { authorName: string; content: string } }): Promise<{ message: ChatMessage }> => {
     if (payload.attachments?.length || payload.replyTo) throw new ApiError('Attachments and replies are not supported by the live VEXRA community API yet.', 501);
     const data = await request<any>('/api/community/channels/' + encodeURIComponent(channelId) + '/messages', { method: 'POST', body: JSON.stringify({ content: payload.content }) });
     const m = data.message;
-    return { message: { id: m.id, targetType: 'channel', targetId: channelId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] } };
+    const message: ChatMessage = { id: m.id, targetType: 'channel', targetId: channelId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] };
+    messageCache.set(message.id, message);
+    return { message };
   },
   reactToMessage: async (messageId: string, emoji: string) => {
     const cached = messageCache.get(messageId);
@@ -339,11 +341,13 @@ export const api = {
     messages.forEach(m => messageCache.set(m.id, m));
     return { messages };
   },
-  sendDirectMessage: async (conversationId: string, payload: { content: string; attachments?: Omit<MessageAttachment, 'id'>[] }) => {
+  sendDirectMessage: async (conversationId: string, payload: { content: string; attachments?: Omit<MessageAttachment, 'id'>[] }): Promise<{ message: ChatMessage }> => {
     if (payload.attachments?.length) throw new ApiError('File attachments are not supported by VEXRA DMs yet.', 501);
     const data = await request<any>('/api/community/dms/' + encodeURIComponent(conversationId) + '/messages', { method: 'POST', body: JSON.stringify({ content: payload.content }) });
     const m = data.message;
-    return { message: { id: m.id, targetType: 'dm', targetId: conversationId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] } };
+    const message: ChatMessage = { id: m.id, targetType: 'dm', targetId: conversationId, authorId: m.author.id, authorName: m.author.username, authorUsername: m.author.username, authorAvatar: '', authorRole: 'member', content: m.content, createdAt: m.createdAt, attachments: [], reactions: [] };
+    messageCache.set(message.id, message);
+    return { message };
   },
 
   // Notifications
