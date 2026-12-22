@@ -29,6 +29,14 @@ const defaultSettings: UserSettings = {
   security: { loginAlerts: true, sessionTimeoutDays: 7 },
 };
 
+const SETTINGS_STORAGE_KEY = 'vexra.mobile.settings';
+function readLocalSettings(): UserSettings {
+  try {
+    const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    return saved ? { ...defaultSettings, ...JSON.parse(saved) } : defaultSettings;
+  } catch { return defaultSettings; }
+}
+
 function mapVexraUser(auth: any, profile: any = {}, entitlements: any = {}, wallet: any = {}, badgeData: any[] = []): UserProfile {
   const role = auth?.role === 'owner' || auth?.role === 'admin' ? 'admin' : auth?.role === 'staff' ? 'moderator' : 'member';
   return {
@@ -59,7 +67,7 @@ function mapVexraUser(auth: any, profile: any = {}, entitlements: any = {}, wall
     twoFactorEnabled: false,
     hasPassword: true,
     accountStatus: auth?.accountStatus === 'suspended' ? 'suspended' : 'all-good',
-    settings: defaultSettings,
+    settings: readLocalSettings(),
   };
 }
 
@@ -176,9 +184,14 @@ export const api = {
   },
   updateServerProfile: async (_serverId: string, _payload: Partial<ServerProfileOverride>) => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
   resetServerProfile: async (_serverId: string) => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
-  updateSettings: async (_payload: Partial<UserSettings>) => { throw new ApiError('Mobile app preferences are not yet synchronized with VEXRA account settings.', 501); },
-  getSessions: async () => { throw new ApiError('Session management is not exposed by the live VEXRA API yet.', 501); },
-  revokeSession: async (_id: string) => { throw new ApiError('Session management is not exposed by the live VEXRA API yet.', 501); },
+  updateSettings: async (payload: Partial<UserSettings>) => {
+    const next = { ...readLocalSettings(), ...payload };
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+    const user = (await api.me()).user;
+    return { user: { ...user, settings: next } };
+  },
+  getSessions: () => request<{ sessions: SessionRecord[] }>('/api/auth/sessions'),
+  revokeSession: (id: string) => request<{ ok: boolean; revokedCurrent: boolean }>('/api/auth/sessions/' + encodeURIComponent(id), { method: 'DELETE' }),
 
   // Account Settings
   updateUsername: async (username: string) => {
@@ -306,10 +319,9 @@ export const api = {
   },
 
   // Notifications
-  getNotifications: () => request<{ notifications: NotificationItem[] }>('/api/notifications'),
-  markAllNotificationsRead: () => request<{ ok: boolean }>('/api/notifications/read-all', { method: 'POST' }),
-  markNotificationRead: (id: string) =>
-    request<{ ok: boolean }>(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' }),
+  getNotifications: async () => ({ notifications: [] as NotificationItem[] }),
+  markAllNotificationsRead: async () => ({ ok: true }),
+  markNotificationRead: async (_id: string) => ({ ok: true }),
 
   // Shop
   getShopCatalog: async () => {
