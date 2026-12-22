@@ -485,18 +485,6 @@ export function SettingsPage({
     );
   }
 
-  if (activeSubPage === 'content-social') {
-    return (
-      <ContentSocialSettingsView
-        user={user}
-        onUserUpdate={onUserUpdate}
-        onBack={() => setActiveSubPage(null)}
-        onNotify={onNotify}
-        unreadNotifications={unreadNotifications}
-      />
-    );
-  }
-
   return (
     <div className="h-full overflow-y-auto vexra-scroll bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Sticky Header matching Discord iOS Settings */}
