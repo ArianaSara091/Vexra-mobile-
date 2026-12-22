@@ -167,14 +167,19 @@ export const api = {
 
   // Dashboard
   getDashboard: async (): Promise<DashboardPayload> => {
-    const response = await loadMainProfile();
+    const [response, friendsData, serversData, conversationsData] = await Promise.all([
+      loadMainProfile(), api.getFriends(), api.getServers(), api.getConversations(),
+    ]);
+    const friendsOnline = friendsData.friends.filter(friend => friend.status === 'online').length;
     const user = mapVexraUser(response.user, response.profile, response.entitlements, response.wallet, response.badges);
+    user.friendsCount = friendsData.friends.length;
+    user.serversCount = serversData.servers.length;
     return {
       user,
-      stats: { friendsOnline: 0, friendsTotal: 0, serversJoined: 0, unreadMessages: 0, unreadNotifications: 0 },
+      stats: { friendsOnline, friendsTotal: friendsData.friends.length, serversJoined: serversData.servers.length, unreadMessages: 0, unreadNotifications: 0 },
       recentActivity: [],
-      quickServers: [],
-      recentConversations: [],
+      quickServers: serversData.servers.slice(0, 4).map(server => ({ id: server.id, name: server.name, acronym: server.acronym, iconUrl: server.iconUrl, accentColor: server.accentColor, unreadCount: 0, onlineCount: 0 })),
+      recentConversations: conversationsData.conversations.slice(0, 5),
     };
   },
 
