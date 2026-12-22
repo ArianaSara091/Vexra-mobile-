@@ -35,19 +35,6 @@ export function AuthPage({
     }
   };
 
-  const handleDemo = async () => {
-    setError(null);
-    setLoading(true);
-    try {
-      const res = await api.demoLogin();
-      onAuthenticated(res.token, res.user);
-    } catch (err: any) {
-      setError(err.message || 'Could not start session');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div className="min-h-[100dvh] w-full flex flex-col items-center justify-center bg-[var(--bg-canvas)] px-5 py-10">
       <div className="w-full max-w-sm space-y-6 animate-vexra-in">
@@ -155,20 +142,6 @@ export function AuthPage({
             </button>
           </form>
 
-          <div className="relative py-1 flex items-center">
-            <div className="flex-1 h-px bg-[var(--border-subtle)]" />
-            <span className="px-3 text-[11px] text-[var(--text-muted)]">or</span>
-            <div className="flex-1 h-px bg-[var(--border-subtle)]" />
-          </div>
-
-          <button
-            type="button"
-            disabled={loading}
-            onClick={handleDemo}
-            className="w-full py-2.5 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-sm font-medium text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            Continue with preview account
-          </button>
         </div>
       </div>
     </div>
