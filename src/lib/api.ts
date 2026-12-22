@@ -31,6 +31,7 @@ const defaultSettings: UserSettings = {
 };
 
 const SETTINGS_STORAGE_KEY = 'vexra.mobile.settings';
+const WISHLIST_STORAGE_KEY = 'vexra.mobile.wishlist';
 function readLocalSettings(): UserSettings {
   try {
     const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
@@ -56,7 +57,8 @@ function mapVexraUser(auth: any, profile: any = {}, entitlements: any = {}, wall
     premiumTier: entitlements?.hasPremium ? 'plus' : 'none',
     tokens: Number(wallet?.balance || 0),
     badges: badgeData.filter((b: any) => b.earned).map((b: any) => ({ id: b.id, label: b.name || b.label || b.id, description: b.description || '', accent: b.color || '#8b5cf6' })),
-    ownedItems: [],
+    ownedItems: Array.isArray(wallet?.ownedItems) ? wallet.ownedItems : [],
+    wishlist: (() => { try { return JSON.parse(localStorage.getItem(WISHLIST_STORAGE_KEY) || '[]'); } catch { return []; } })(),
     profileTheme: 'obsidian',
     accentColor: profile?.accentColor || '#8b5cf6',
     joinedAt: auth?.createdAt || profile?.createdAt || new Date().toISOString(),
@@ -76,9 +78,14 @@ async function loadMainProfile(): Promise<any> {
   const [profile, badgeResult, wallet] = await Promise.all([
     request<any>('/api/dashboard/profile'),
     request<any>('/api/badges').catch(() => ({ entitlements: {}, badges: [] })),
-    request<any>('/api/shop/tokens').catch(() => ({ balance: 0 })),
+    Promise.all([
+      request<any>('/api/shop/tokens').catch(() => ({ balance: 0 })),
+      request<any>('/api/shop/orders/history').catch(() => ({ orders: [] })),
+    ]),
   ]);
-  return { ...profile, entitlements: badgeResult.entitlements || {}, badges: badgeResult.badges || [], wallet };
+  const walletData = wallet[0] || { balance: 0 };
+  const ownedItems = (wallet[1]?.orders || []).filter((o: any) => o.status === 'completed' || o.status === 'paid').map((o: any) => o.productId).filter(Boolean);
+  return { ...profile, entitlements: badgeResult.entitlements || {}, badges: badgeResult.badges || [], wallet: { ...walletData, ownedItems } };
 }
 
 async function completeAuthResponse(response: any): Promise<{ token: string; user: UserProfile; stripeConfigured: boolean }> {
@@ -180,8 +187,10 @@ export const api = {
     if (payload.avatarUrl !== undefined) body.avatarUrl = payload.avatarUrl;
     if (payload.bannerUrl !== undefined) body.backgroundUrl = payload.bannerUrl;
     if (payload.accentColor !== undefined) body.accentColor = payload.accentColor;
+    if (payload.wishlist !== undefined) localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(payload.wishlist));
     const response = await request<any>('/api/dashboard/profile', { method: 'PUT', body: JSON.stringify(body) });
-    return { user: mapVexraUser(response.user, response.profile) };
+    const current = await loadMainProfile();
+    return { user: mapVexraUser(response.user, current.profile, current.entitlements, current.wallet, current.badges) };
   },
   updateServerProfile: async (_serverId: string, _payload: Partial<ServerProfileOverride>) => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
   resetServerProfile: async (_serverId: string) => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
@@ -197,7 +206,8 @@ export const api = {
   // Account Settings
   updateUsername: async (username: string) => {
     const data = await request<any>('/api/dashboard/profile', { method: 'PUT', body: JSON.stringify({ username }) });
-    return { user: mapVexraUser(data.user, data.profile) };
+    const current = await loadMainProfile();
+    return { user: mapVexraUser(data.user, current.profile, current.entitlements, current.wallet, current.badges) };
   },
   updatePhone: async (_phone: string) => { throw new ApiError('Phone number updates are not supported by the live VEXRA API.', 501); },
   changePassword: async (payload: { currentPassword?: string; newPassword: string }) => {
