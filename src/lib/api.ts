@@ -372,7 +372,9 @@ export const api = {
   purchaseWithTokens: async (productId: string) => {
     const result = await request<any>('/api/shop/products/' + encodeURIComponent(productId) + '/purchase', { method: 'POST' });
     const user = (await api.me()).user;
-    return { order: { id: result.orderId, productId, productName: '', category: '', paymentMethod: 'tokens', amountDisplay: '', status: 'completed', createdAt: new Date().toISOString() }, user };
+    const catalog = await api.getShopCatalog();
+    const product = catalog.products.find(item => item.id === productId);
+    return { order: { id: result.orderId, productId, productName: product?.name || '', category: product?.category || '', paymentMethod: 'tokens', amountDisplay: (product?.priceTokens || 0).toLocaleString('en-US') + ' Tokens', status: result.status === 'completed' ? 'completed' : 'pending', createdAt: new Date().toISOString() }, user };
   },
   createCheckoutSession: async (productId: string) => {
     const result = await request<any>('/api/shop/products/' + encodeURIComponent(productId) + '/checkout', { method: 'POST' });
