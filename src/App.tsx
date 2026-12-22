@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { DashboardPayload, NavPage, UserProfile } from './types';
-import { api, setAuthToken } from './lib/api';
+import { api, getAuthToken, setAuthToken } from './lib/api';
 import { ToastStack, type ToastItem, VexraLogo } from './components/ui';
 import { DesktopNavRail, GlobalAppDrawer, MobileBottomNav } from './components/AppNavigation';
 import { DashboardPage } from './pages/DashboardPage';
@@ -65,13 +65,29 @@ export default function App() {
   }, [syncTheme]);
 
   useEffect(() => {
-    // Never create or sign in to a demo account automatically on launch.
-    // Authentication must be initiated explicitly by the user.
-    setAuthToken(null);
-    setUser(null);
-    setDashboard(null);
-    setBooting(false);
-  }, []);
+    // Restore only a previously authenticated VEXRA session. This never creates a demo account.
+    let active = true;
+    const restoreSession = async () => {
+      if (!getAuthToken()) { if (active) setBooting(false); return; }
+      try {
+        const session = await api.me();
+        if (!active) return;
+        setUser(session.user);
+        syncTheme(session.user);
+        const data = await api.getDashboard();
+        if (!active) return;
+        setDashboard(data);
+        setUser(data.user);
+        setUnreadMessages(data.stats.unreadMessages);
+        setUnreadNotifications(data.stats.unreadNotifications);
+      } catch {
+        setAuthToken(null);
+        if (active) { setUser(null); setDashboard(null); }
+      } finally { if (active) setBooting(false); }
+    };
+    void restoreSession();
+    return () => { active = false; };
+  }, [syncTheme]);
 
   useEffect(() => {
     if (!user) return;
