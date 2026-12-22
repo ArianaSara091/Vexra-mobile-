@@ -267,7 +267,23 @@ export const api = {
     const s = data.server;
     return { server: { id: s.id, name: s.name, acronym: String(s.name).slice(0, 2).toUpperCase(), description: s.description || '', category: 'community', accentColor: '#8b5cf6', memberCount: 0, onlineCount: 0, inviteCode: '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: [], roles: [] } };
   },
-  updateServer: async (_serverId: string, _payload: { name?: string; description?: string; regenerateInvite?: boolean }) => { throw new ApiError('Community server editing is not supported by the live VEXRA API yet.', 501); },
+  updateServer: async (serverId: string, payload: { name?: string; description?: string; regenerateInvite?: boolean }) => {
+    const data = await request<any>('/api/community/servers/' + encodeURIComponent(serverId), {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+    const existing = (await api.getServers()).servers.find(server => server.id === serverId);
+    if (!existing) throw new ApiError('Updated community server could not be reloaded.', 502);
+    return {
+      server: {
+        ...existing,
+        name: data.server?.name || existing.name,
+        acronym: String(data.server?.name || existing.name).slice(0, 2).toUpperCase(),
+        description: data.server?.description ?? existing.description,
+        inviteCode: data.invite?.code || existing.inviteCode,
+      },
+    };
+  },
   createChannel: async (serverId: string, payload: { name: string; category: string; type: 'text' | 'announcement' | 'voice'; topic?: string }) => {
     if (payload.type !== 'text') throw new ApiError('The live VEXRA community API currently supports text channels only.', 501);
     const data = await request<any>('/api/community/servers/' + encodeURIComponent(serverId) + '/channels', { method: 'POST', body: JSON.stringify({ name: payload.name }) });
