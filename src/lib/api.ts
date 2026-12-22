@@ -259,7 +259,8 @@ export const api = {
     const data = await request<any>('/api/community/servers', { method: 'POST', body: JSON.stringify(payload) });
     const s = data.server;
     const ch = data.channels?.[0];
-    return { server: { id: s.id, name: s.name, acronym: s.name.slice(0, 2).toUpperCase(), description: s.description, category: 'community', accentColor: payload.accentColor || '#8b5cf6', memberCount: 1, onlineCount: 1, inviteCode: '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: ch ? [{ id: ch.id, serverId: s.id, category: 'general', name: ch.name, type: 'text', topic: '', unreadCount: 0 }] : [], roles: [] } };
+    const inviteResult = await request<any>('/api/community/servers/' + encodeURIComponent(s.id) + '/invites', { method: 'POST' });
+    return { server: { id: s.id, name: s.name, acronym: s.name.slice(0, 2).toUpperCase(), description: s.description, category: 'community', accentColor: payload.accentColor || '#8b5cf6', memberCount: 1, onlineCount: 1, inviteCode: inviteResult.invite?.code || '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: ch ? [{ id: ch.id, serverId: s.id, category: 'general', name: ch.name, type: 'text', topic: '', unreadCount: 0 }] : [], roles: [] } };
   },
   joinServer: async (_serverId: string) => { throw new ApiError('Join using a VEXRA community invite code.', 501); },
   joinByCode: async (inviteCode: string): Promise<{ server: CommunityServer }> => {
