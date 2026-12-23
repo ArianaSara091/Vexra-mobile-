@@ -734,7 +734,7 @@ export function DiscordProfileSheet({
                       onClick={() => isSelf && setView('edit-status')}
                       disabled={!isSelf}
                       aria-label={isSelf ? 'Edit custom status' : 'Custom status'}
-                      className={`min-h-[40px] max-w-[142px] rounded-[14px] bg-[#1f1f27] border border-white/[0.08] px-2.5 py-2 flex items-start gap-1.5 text-left shadow-lg transition-colors ${isSelf ? 'hover:bg-[#292933] cursor-pointer' : 'cursor-default'}`}
+                      className={`mt-[58px] min-h-[40px] max-w-[142px] rounded-[14px] bg-[#1f1f27] border border-white/[0.08] px-2.5 py-2 flex items-start gap-1.5 text-left shadow-lg transition-colors ${isSelf ? 'hover:bg-[#292933] cursor-pointer' : 'cursor-default'}`}
                     >
                       <span className="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-white/[0.14] flex items-center justify-center">
                         <Plus className="h-3 w-3 text-white/85" strokeWidth={2.5} />
