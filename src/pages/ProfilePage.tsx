@@ -169,7 +169,7 @@ export function ProfilePage({
 
   return (
     <div
-      className="relative h-full overflow-y-auto vexra-scroll text-white"
+      className="relative h-full overflow-y-auto vexra-scroll text-[var(--text-primary)] vexra-page"
       style={{ background: "var(--bg-canvas)" }}
     >
       {/* Optional Profile Effect overlay */}
