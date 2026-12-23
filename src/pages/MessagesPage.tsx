@@ -16,7 +16,6 @@ import {
 import type {
   ChatMessage,
   ConversationPreview,
-  CommunityServer,
   FriendRequestItem,
   MessageAttachment,
   PublicUser,
@@ -37,7 +36,6 @@ export function MessagesPage({
   onNotify,
   onOpenDrawer,
   onUnreadChange,
-  onOpenServer,
   onOpenProfile,
 }: {
   user: UserProfile;
@@ -46,12 +44,10 @@ export function MessagesPage({
   onNotify: (msg: string, tone?: 'success' | 'error' | 'info') => void;
   onOpenDrawer: () => void;
   onUnreadChange?: (count: number) => void;
-  onOpenServer: (serverId: string) => void;
   onOpenProfile: () => void;
 }) {
   const [mode, setMode] = useState<'messages' | 'friends'>(initialMode);
   const [conversations, setConversations] = useState<ConversationPreview[]>([]);
-  const [joinedServers, setJoinedServers] = useState<CommunityServer[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [selectedConvId, setSelectedConvId] = useState<string | null>(initialConversationId || null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -91,7 +87,6 @@ export function MessagesPage({
   };
 
   useEffect(() => {
-    api.getServers().then((res) => setJoinedServers(res.servers.filter((server) => server.joined))).catch(() => undefined);
     loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialConversationId]);
@@ -240,29 +235,6 @@ export function MessagesPage({
 
   return (
     <div className="relative h-full min-h-0 flex bg-[#100817] overflow-hidden vexra-page messages-aurora">
-      {/* Discord-style server rail */}
-      <aside className="messages-server-rail shrink-0 w-[66px] sm:w-[76px] lg:w-[84px] flex flex-col items-center pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+12px)] gap-3 border-r border-white/[0.07] bg-[#0b0611]">
-        <button type="button" onClick={() => setMobileChatOpen(false)} aria-label="Messages" className="h-11 w-11 rounded-[15px] bg-[#ff2e98] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(255,46,152,.22)]">
-          <MessageCircle className="h-6 w-6 fill-current" />
-        </button>
-        <div className="w-9 h-px bg-white/10" />
-        <div className="flex-1 min-h-0 w-full overflow-y-auto vexra-scroll flex flex-col items-center gap-3 px-2">
-          {joinedServers.map((server) => (
-            <button key={server.id} type="button" onClick={() => onOpenServer(server.id)} title={server.name} aria-label={server.name} className="relative h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-[15px] overflow-hidden bg-white/[0.08] border border-white/[0.06] flex items-center justify-center text-white font-bold">
-              {server.iconUrl ? <img src={server.iconUrl} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" /> : <span>{server.acronym}</span>}
-              {server.unreadCount > 0 && <span className="absolute -right-0.5 -bottom-0.5 min-w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] flex items-center justify-center">{server.unreadCount > 9 ? '9+' : server.unreadCount}</span>}
-            </button>
-          ))}
-          <button type="button" onClick={() => onOpenServer('')} aria-label="Explore servers" className="h-11 w-11 shrink-0 rounded-[15px] bg-white/[0.08] text-white/70 flex items-center justify-center">
-            <Plus className="h-6 w-6" />
-          </button>
-        </div>
-        <button type="button" onClick={onOpenProfile} aria-label="Open profile" className="rounded-full p-0.5 ring-1 ring-white/10">
-          <Avatar name={user.displayName} src={user.avatarUrl} size="md" />
-        </button>
-      </aside>
-
-      {/* Main inbox pane */}
       {/* Left pane: Conversation list / Friends */}
       <section
         className={`${
@@ -509,7 +481,7 @@ export function MessagesPage({
       </section>
 
       {!mobileChatOpen && mode === 'messages' && (
-        <button type="button" onClick={onOpenProfile} className="absolute z-20 left-[74px] sm:left-[86px] lg:left-[94px] right-3 bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] h-[68px] rounded-[22px] border border-white/10 bg-gradient-to-r from-[#21172d] via-[#252b43] to-[#a7c7df] shadow-[0_12px_36px_rgba(0,0,0,.32)] flex items-center gap-3 px-3 text-left overflow-hidden">
+        <button type="button" onClick={onOpenProfile} className="absolute z-20 left-3 right-3 bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] h-[68px] rounded-[22px] border border-white/10 bg-gradient-to-r from-[#21172d] via-[#252b43] to-[#a7c7df] shadow-[0_12px_36px_rgba(0,0,0,.32)] flex items-center gap-3 px-3 text-left overflow-hidden">
           <Avatar name={user.displayName} src={user.avatarUrl} size="lg" status={user.status} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2"><span className="text-[15px] font-bold italic text-white truncate">{user.displayName}</span><span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white/90">{user.isPremium ? 'PLUS' : 'VEXRA'}</span></div>
