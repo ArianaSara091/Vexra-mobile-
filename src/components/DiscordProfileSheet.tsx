@@ -8,6 +8,7 @@ import {
   MessageCircle,
   MoreHorizontal,
   Pencil,
+  Plus,
   RotateCcw,
   Sparkles,
   X,
@@ -727,6 +728,22 @@ export function DiscordProfileSheet({
                         />
                       </div>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => isSelf && setView('edit-status')}
+                      disabled={!isSelf}
+                      aria-label={isSelf ? 'Edit custom status' : 'Custom status'}
+                      className={`mb-1.5 min-h-[40px] max-w-[178px] rounded-[14px] bg-[#1f1f27] border border-white/[0.08] px-2.5 py-2 flex items-start gap-1.5 text-left shadow-lg transition-colors ${isSelf ? 'hover:bg-[#292933] cursor-pointer' : 'cursor-default'}`}
+                    >
+                      <span className="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-white/[0.14] flex items-center justify-center">
+                        <Plus className="h-3 w-3 text-white/85" strokeWidth={2.5} />
+                      </span>
+                      <span className="min-w-0 text-[11px] leading-[1.25] italic text-white/90 line-clamp-2">
+                        {pvEmoji ? <span className="mr-1 not-italic">{pvEmoji}</span> : null}
+                        {pvCustomStatus || "What's your most useless talent?"}
+                      </span>
+                    </button>
 
                   </div>
 
