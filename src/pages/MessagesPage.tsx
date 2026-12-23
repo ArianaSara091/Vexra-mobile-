@@ -2,6 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
+  Mail,
+  Hash,
+  Plus,
+  Home,
+  ShoppingBag,
   Menu,
   MessageCircle,
   Search,
@@ -14,6 +19,7 @@ import {
 import type {
   ChatMessage,
   ConversationPreview,
+  CommunityServer,
   FriendRequestItem,
   MessageAttachment,
   PublicUser,
@@ -25,6 +31,7 @@ import { Avatar, BottomSheet, EmptyState } from '../components/ui';
 import { MessageComposer } from '../components/MessageComposer';
 
 const REACTIONS = ['👍', '💜', '🔥', '😂', '🙌'];
+const MailIcon = () => <Mail className="h-5 w-5" />;
 
 export function MessagesPage({
   user,
@@ -33,6 +40,8 @@ export function MessagesPage({
   onNotify,
   onOpenDrawer,
   onUnreadChange,
+  onOpenServer,
+  onOpenProfile,
 }: {
   user: UserProfile;
   initialMode?: 'messages' | 'friends';
@@ -40,9 +49,13 @@ export function MessagesPage({
   onNotify: (msg: string, tone?: 'success' | 'error' | 'info') => void;
   onOpenDrawer: () => void;
   onUnreadChange?: (count: number) => void;
+  onOpenServer: (serverId: string) => void;
+  onOpenProfile: () => void;
 }) {
   const [mode, setMode] = useState<'messages' | 'friends'>(initialMode);
   const [conversations, setConversations] = useState<ConversationPreview[]>([]);
+  const [joinedServers, setJoinedServers] = useState<CommunityServer[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [selectedConvId, setSelectedConvId] = useState<string | null>(initialConversationId || null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [friends, setFriends] = useState<PublicUser[]>([]);
@@ -81,6 +94,7 @@ export function MessagesPage({
   };
 
   useEffect(() => {
+    api.getServers().then((res) => setJoinedServers(res.servers.filter((server) => server.joined))).catch(() => undefined);
     loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialConversationId]);
@@ -228,14 +242,37 @@ export function MessagesPage({
   const incomingCount = requests.filter((r) => r.direction === 'incoming').length;
 
   return (
-    <div className="h-full min-h-0 flex bg-[var(--bg-canvas)] overflow-hidden pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0 vexra-page">
+    <div className="h-full min-h-0 flex bg-[#100817] overflow-hidden vexra-page messages-aurora">
+      {/* Discord-style server rail */}
+      <aside className="messages-server-rail shrink-0 w-[66px] sm:w-[76px] lg:w-[84px] flex flex-col items-center pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+12px)] gap-3 border-r border-white/[0.07] bg-[#0b0611]">
+        <button type="button" onClick={() => onOpenServer('')} aria-label="Home" className="h-11 w-11 rounded-[15px] bg-[#ff2e98] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(255,46,152,.22)]">
+          <MessageCircle className="h-6 w-6 fill-current" />
+        </button>
+        <div className="w-9 h-px bg-white/10" />
+        <div className="flex-1 min-h-0 w-full overflow-y-auto vexra-scroll flex flex-col items-center gap-3 px-2">
+          {joinedServers.map((server) => (
+            <button key={server.id} type="button" onClick={() => onOpenServer(server.id)} title={server.name} aria-label={server.name} className="relative h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-[15px] overflow-hidden bg-white/[0.08] border border-white/[0.06] flex items-center justify-center text-white font-bold">
+              {server.iconUrl ? <img src={server.iconUrl} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" /> : <span>{server.acronym}</span>}
+              {server.unreadCount > 0 && <span className="absolute -right-0.5 -bottom-0.5 min-w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] flex items-center justify-center">{server.unreadCount > 9 ? '9+' : server.unreadCount}</span>}
+            </button>
+          ))}
+          <button type="button" onClick={() => onOpenServer('')} aria-label="Explore servers" className="h-11 w-11 shrink-0 rounded-[15px] bg-white/[0.08] text-white/70 flex items-center justify-center">
+            <Plus className="h-6 w-6" />
+          </button>
+        </div>
+        <button type="button" onClick={onOpenProfile} aria-label="Open profile" className="rounded-full p-0.5 ring-1 ring-white/10">
+          <Avatar name={user.displayName} src={user.avatarUrl} size="md" />
+        </button>
+      </aside>
+
+      {/* Main inbox pane */}
       {/* Left pane: Conversation list / Friends */}
       <section
         className={`${
           mobileChatOpen ? 'hidden lg:flex' : 'flex'
-        } w-full lg:w-[330px] shrink-0 flex-col bg-[var(--bg-sidebar)] border-r border-[var(--border-subtle)]`}
+        } w-full lg:w-[330px] shrink-0 flex-col bg-[#160d20] border-r border-white/[0.07]`}
       >
-        <header className="px-4 pt-3 pb-3 border-b border-[var(--border-subtle)] space-y-3 pt-safe">
+        <header className="px-4 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-4 border-b border-white/[0.07] space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <button
@@ -246,7 +283,7 @@ export function MessagesPage({
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <h1 className="font-display font-bold text-lg text-[var(--text-primary)]">
+              <h1 className="font-display font-bold text-[22px] tracking-tight text-white">
                 {mode === 'messages' ? 'Messages' : 'Friends'}
               </h1>
             </div>
@@ -254,14 +291,14 @@ export function MessagesPage({
               type="button"
               onClick={() => setAddOpen(true)}
               aria-label="Add friend"
-              className="min-h-[38px] px-3 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] text-xs font-semibold flex items-center gap-1.5 hover:bg-[var(--accent)] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[42px] px-4 rounded-[14px] bg-[#ff2e98] text-white text-sm font-semibold flex items-center gap-2 hover:brightness-110 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <UserPlus className="h-3.5 w-3.5" />
-              <span>Add</span>
+              <span>Add Friends</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)]">
+          <div className="hidden">
             <button
               type="button"
               onClick={() => setMode('messages')}
@@ -286,20 +323,38 @@ export function MessagesPage({
             </button>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] px-3 py-2">
+          <div className={`${searchOpen ? 'flex' : 'hidden'} items-center gap-2 rounded-[14px] bg-[#24192d] border border-white/[0.08] px-3 py-2.5">
             <Search className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={mode === 'messages' ? 'Search conversations' : 'Search friends'}
-              className="flex-1 min-w-0 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder:text-white/40 focus:outline-none"
             />
           </div>
         </header>
 
         {mode === 'messages' ? (
-          <div className="flex-1 overflow-y-auto vexra-scroll divide-y divide-[var(--border-subtle)]">
+          <div className="flex-1 min-h-0 overflow-y-auto vexra-scroll px-3 pb-5">
+            <div className="flex items-center gap-2 py-3">
+              <button type="button" onClick={() => setSearchOpen((v) => !v)} aria-label="Search conversations" className="h-11 w-11 shrink-0 rounded-[14px] bg-[#24192d] border border-white/[0.06] text-white/80 flex items-center justify-center"><Search className="h-5 w-5" /></button>
+              <button type="button" onClick={() => setMode('friends')} className="relative h-11 px-4 shrink-0 rounded-[14px] bg-[#24192d] border border-white/[0.06] text-white/80 flex items-center gap-2"><MailIcon /><span className="text-sm">{incomingCount}</span>{incomingCount > 0 && <span className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-[#ff2e98] border-2 border-[#160d20]" />}</button>
+              <button type="button" onClick={() => setAddOpen(true)} className="flex-1 min-w-0 h-11 rounded-[14px] bg-[#24192d] border border-white/[0.06] text-white text-sm font-semibold flex items-center justify-center gap-2"><UserPlus className="h-4 w-4" /><span className="truncate">Add Friends</span></button>
+              <button type="button" onClick={() => setAddOpen(true)} aria-label="New message" className="h-11 w-11 shrink-0 rounded-[14px] bg-[#ff2e98] text-white flex items-center justify-center"><Plus className="h-6 w-6" /></button>
+            </div>
+            {filteredConversations.length > 0 && (
+              <div className="mb-4 flex gap-3 overflow-x-auto no-scrollbar">
+                {filteredConversations.slice(0, 2).map((conv) => (
+                  <button key={conv.id} type="button" onClick={() => { setSelectedConvId(conv.id); setMobileChatOpen(true); }} className="relative min-w-[210px] max-w-[72%] h-[112px] rounded-[22px] bg-[#281d32] border border-white/[0.06] p-4 flex items-center gap-3 text-left">
+                    <Avatar name={conv.participant.displayName} src={conv.participant.avatarUrl} size="lg" status={conv.participant.status} />
+                    <div className="min-w-0"><div className="text-sm font-semibold text-white truncate">{conv.participant.displayName}</div><div className="text-xs text-white/55 truncate mt-1">{conv.lastMessage || 'Start a conversation'}</div></div>
+                    <span className="absolute top-3 right-3 text-emerald-400 text-xs">●</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="divide-y divide-white/[0.06]">
             {filteredConversations.length === 0 ? (
               <EmptyState
                 icon={MessageCircle}
@@ -307,7 +362,7 @@ export function MessagesPage({
                 description="Start a private chat with anyone on your friends list."
               />
             ) : (
-              filteredConversations.map((conv) => {
+              filteredConversations.slice(2).map((conv) => {
                 const active = activeConversation?.id === conv.id;
                 return (
                   <button
@@ -317,9 +372,7 @@ export function MessagesPage({
                       setSelectedConvId(conv.id);
                       setMobileChatOpen(true);
                     }}
-                    className={`w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors cursor-pointer ${
-                      active ? 'bg-[var(--bg-active)]' : 'hover:bg-[var(--bg-hover)]'
-                    }`}
+                    className={`w-full flex items-center gap-3 px-3 py-3.5 text-left transition-colors cursor-pointer rounded-[15px] ${active ? 'bg-white/[0.07]' : 'hover:bg-white/[0.04]'}`}
                   >
                     <Avatar
                       name={conv.participant.displayName}
@@ -329,7 +382,7 @@ export function MessagesPage({
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                        <span className="text-[15px] font-semibold text-white truncate">
                           {conv.participant.displayName}
                         </span>
                         <span className="text-[11px] text-[var(--text-muted)] shrink-0 tabular-nums">
@@ -337,7 +390,7 @@ export function MessagesPage({
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2 mt-0.5">
-                        <p className="text-xs text-[var(--text-secondary)] truncate">{conv.lastMessage}</p>
+                        <p className="text-[13px] text-white/55 truncate">{conv.lastMessage}</p>
                         {conv.unreadCount > 0 && (
                           <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--accent)] text-white text-[10px] font-semibold flex items-center justify-center shrink-0 tabular-nums">
                             {conv.unreadCount}
@@ -349,6 +402,7 @@ export function MessagesPage({
                 );
               })
             )}
+            </div>
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto vexra-scroll flex flex-col">
@@ -469,7 +523,7 @@ export function MessagesPage({
       </section>
 
       {/* Right pane: Private Chat Thread */}
-      <section className={`${mobileChatOpen ? 'flex' : 'hidden lg:flex'} flex-1 min-w-0 flex-col bg-[var(--bg-canvas)]`}>
+      <section className={`${mobileChatOpen ? 'flex' : 'hidden lg:flex'} flex-1 min-w-0 flex-col bg-[#100817]`}>
         {activeConversation ? (
           <>
             <header className="shrink-0 min-h-[calc(5.25rem+env(safe-area-inset-top,0px))] px-3 sm:px-5 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] pb-3 flex items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-xl box-border">
