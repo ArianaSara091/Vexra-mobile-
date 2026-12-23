@@ -2,23 +2,24 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #08080b;
-  --bg-rail: #0d0d12;
-  --bg-sidebar: #111117;
-  --bg-surface: #17171f;
-  --bg-elevated: #20202b;
-  --bg-hover: rgba(255, 255, 255, 0.055);
-  --bg-active: rgba(124, 92, 255, 0.14);
-  --bg-glass: rgba(14, 14, 20, 0.86);
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.13);
-  --text-primary: #f5f5f8;
-  --text-secondary: #a4a4b5;
-  --text-muted: #707082;
-  --accent: #7c5cff;
-  --accent-hover: #6c4af0;
-  --accent-soft: rgba(124, 92, 255, 0.15);
-  --accent-text: #c4b5fd;
+  /* VEXRA Aurora: deep plum surfaces with vivid rose and violet accents. */
+  --bg-canvas: #100817;
+  --bg-rail: #0b0511;
+  --bg-sidebar: #160b20;
+  --bg-surface: #21152b;
+  --bg-elevated: #2b1d36;
+  --bg-hover: rgba(255, 255, 255, 0.065);
+  --bg-active: rgba(255, 47, 146, 0.16);
+  --bg-glass: rgba(17, 8, 25, 0.9);
+  --border-subtle: rgba(235, 213, 255, 0.09);
+  --border-strong: rgba(235, 213, 255, 0.16);
+  --text-primary: #f8f2fb;
+  --text-secondary: #b7a9c2;
+  --text-muted: #83758f;
+  --accent: #ff3298;
+  --accent-hover: #ed2388;
+  --accent-soft: rgba(255, 50, 152, 0.16);
+  --accent-text: #ff8bc4;
   --status-online: #3ba55c;
   --status-idle: #faa81a;
   --status-dnd: #ed4245;
@@ -50,21 +51,21 @@
 }
 
 html.theme-midnight {
-  --bg-canvas: #0b0e17;
-  --bg-rail: #0f1320;
-  --bg-sidebar: #131828;
-  --bg-surface: #1a2033;
-  --bg-elevated: #232b42;
-  --bg-glass: rgba(15, 19, 32, 0.88);
-  --border-subtle: rgba(186, 204, 255, 0.08);
-  --border-strong: rgba(186, 204, 255, 0.15);
-  --text-primary: #f4f6fc;
-  --text-secondary: #a5b0cc;
-  --text-muted: #6f7c9e;
-  --accent: #8165ff;
-  --accent-hover: #7052f5;
-  --accent-soft: rgba(129, 101, 255, 0.16);
-  --accent-text: #c8bcff;
+  --bg-canvas: #0d0714;
+  --bg-rail: #090410;
+  --bg-sidebar: #13091d;
+  --bg-surface: #1e1328;
+  --bg-elevated: #291a35;
+  --bg-glass: rgba(13, 6, 20, 0.92);
+  --border-subtle: rgba(219, 194, 245, 0.09);
+  --border-strong: rgba(219, 194, 245, 0.16);
+  --text-primary: #f8f2fb;
+  --text-secondary: #b5a5c1;
+  --text-muted: #80718d;
+  --accent: #ff3298;
+  --accent-hover: #ed2388;
+  --accent-soft: rgba(255, 50, 152, 0.16);
+  --accent-text: #ff8bc4;
 }
 
 html.theme-light {
