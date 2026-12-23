@@ -28,6 +28,12 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+@media (max-width: 640px) {
+  html {
+    font-size: 14px;
+  }
+}
+
 html.theme-midnight {
   --bg-canvas: #0b0e17;
   --bg-rail: #0f1320;
