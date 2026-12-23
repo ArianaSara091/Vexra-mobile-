@@ -256,7 +256,7 @@ export function ProfilePage({
                     : undefined
                 }
               >
-                <Avatar name={user.displayName} src={user.avatarUrl} size="xl" status={user.status} />
+                <Avatar name={user.displayName} src={user.avatarUrl} size="xl" />
               </div>
             </button>
 
