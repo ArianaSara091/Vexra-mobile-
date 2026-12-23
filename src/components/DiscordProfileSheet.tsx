@@ -99,6 +99,7 @@ export function DiscordProfileSheet({
   // Using the visual viewport prevents the profile sheet from keeping the
   // keyboard-sized layout after editing the bio or other text fields.
   const [visualViewportHeight, setVisualViewportHeight] = useState<number | null>(null);
+  const [visualViewportBottom, setVisualViewportBottom] = useState(0);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -106,7 +107,9 @@ export function DiscordProfileSheet({
     const updateViewportHeight = () => {
       window.requestAnimationFrame(() => {
         const height = viewport?.height || window.innerHeight;
+        const offsetTop = viewport?.offsetTop || 0;
         setVisualViewportHeight(Math.round(height));
+        setVisualViewportBottom(Math.max(0, Math.round(window.innerHeight - offsetTop - height)));
       });
     };
     const settleAfterKeyboard = () => {
@@ -524,6 +527,7 @@ export function DiscordProfileSheet({
         role="dialog"
         aria-modal="true"
         aria-label={isEditing ? 'Edit Profile' : `${pvName} profile`}
+        style={{ bottom: visualViewportBottom ? `${visualViewportBottom}px` : undefined }}
       >
         <div
           className="relative w-full sm:max-w-[430px] max-h-[94dvh] flex flex-col rounded-t-[28px] sm:rounded-[28px] border border-white/10 shadow-2xl overflow-hidden animate-sheet-up text-white"
@@ -659,7 +663,7 @@ export function DiscordProfileSheet({
           )}
 
           {/* ============== SCROLLABLE CONTENT ============== */}
-          <div className="relative z-10 flex-1 overflow-y-auto vexra-scroll pb-6 pb-safe">
+          <div className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain vexra-scroll pb-6 pb-safe">
             {/* VIEW MODE */}
             {view === 'profile' && (
               <>
