@@ -163,14 +163,16 @@ export default function App() {
 
   return (
     <div className="h-dvh-app w-full flex overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <DesktopNavRail
-        activePage={activePage}
-        onNavigate={handleNavigate}
-        user={user}
-        unreadMessages={unreadMessages}
-        unreadNotifications={unreadNotifications}
-        onOpenAdmin={() => handleNavigate('admin')}
-      />
+      {activePage !== 'messages' && activePage !== 'friends' && (
+        <DesktopNavRail
+          activePage={activePage}
+          onNavigate={handleNavigate}
+          user={user}
+          unreadMessages={unreadMessages}
+          unreadNotifications={unreadNotifications}
+          onOpenAdmin={() => handleNavigate('admin')}
+        />
+      )}
 
       
       {activePage === 'dashboard' && <div className="lg:hidden fixed top-0 left-0 right-0 z-40 pt-safe bg-[var(--bg-glass)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
@@ -240,6 +242,8 @@ export default function App() {
             onNotify={notify}
             onOpenDrawer={() => setDrawerOpen(true)}
             onUnreadChange={setUnreadMessages}
+            onOpenServer={(serverId) => handleNavigate('community', serverId || undefined)}
+            onOpenProfile={() => handleNavigate('profile')}
           />
         )}
 
@@ -302,13 +306,15 @@ export default function App() {
         )}
       </main>
 
-      <MobileBottomNav
-        activePage={activePage}
-        onNavigate={handleNavigate}
-        unreadMessages={unreadMessages}
-        unreadNotifications={unreadNotifications}
-        user={user}
-      />
+      {activePage !== 'messages' && activePage !== 'friends' && (
+        <MobileBottomNav
+          activePage={activePage}
+          onNavigate={handleNavigate}
+          unreadMessages={unreadMessages}
+          unreadNotifications={unreadNotifications}
+          user={user}
+        />
+      )}
 
       <GlobalAppDrawer
         open={drawerOpen}
