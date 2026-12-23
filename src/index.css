@@ -339,3 +339,14 @@ nav button:active,
     -webkit-backdrop-filter: blur(24px);
   }
 }
+
+
+/* The shared profile dock is fixed over the lower edge of every workspace page. */
+main > .vexra-page:not(.messages-aurora) {
+  box-sizing: border-box;
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
+
+.messages-aurora section:first-child .overflow-y-auto {
+  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+}
