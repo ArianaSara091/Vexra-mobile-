@@ -73,6 +73,7 @@ const LOCAL_PROFILE_FIELDS = [
   'displayNameStyle', 'pronouns', 'customStatus', 'statusEmoji', 'status',
   'themePrimary', 'themeAccent', 'avatarDecoration', 'profileEffect',
   'profileFrame', 'nameplate', 'serverTag', 'showLegacyBadge', 'privateNote',
+  'avatarUrl', 'bannerUrl',
 ] as const;
 
 function readLocalProfileCustomizations(): Record<string, unknown> {
@@ -91,7 +92,7 @@ function mapVexraUser(auth: any, profile: any = {}, entitlements: any = {}, wall
     displayName: profile?.displayName || auth?.username || '',
     email: auth?.email || '',
     avatarUrl: profile?.avatarUrl || '',
-    bannerUrl: profile?.backgroundUrl || '',
+    bannerUrl: profile?.bannerUrl || profile?.backgroundUrl || '',
     bio: profile?.bio || '',
     pronouns: '',
     status: 'offline',
@@ -252,18 +253,32 @@ export const api = {
     // produced by the native image picker. Keep uploaded image data locally.
     const avatarIsLocal = typeof payload.avatarUrl === 'string' && payload.avatarUrl.startsWith('data:');
     const bannerIsLocal = typeof payload.bannerUrl === 'string' && payload.bannerUrl.startsWith('data:');
+    const avatarCleared = payload.avatarUrl === '';
+    const bannerCleared = payload.bannerUrl === '';
     if (payload.avatarUrl !== undefined && !avatarIsLocal) body.avatarUrl = payload.avatarUrl;
-    if (payload.bannerUrl !== undefined && !bannerIsLocal) body.backgroundUrl = payload.bannerUrl;
+    if (payload.bannerUrl !== undefined && !bannerIsLocal) {
+      // The current profile API uses bannerUrl; backgroundUrl remains a read fallback for older responses.
+      body.bannerUrl = payload.bannerUrl;
+    }
     if (payload.accentColor !== undefined) body.accentColor = payload.accentColor;
     if (payload.wishlist !== undefined) localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(payload.wishlist));
 
     const localFields = Object.keys(payload).filter(key =>
-      !supported.has(key) || (key === 'avatarUrl' && avatarIsLocal) || (key === 'bannerUrl' && bannerIsLocal)
+      !supported.has(key) ||
+      (key === 'avatarUrl' && (avatarIsLocal || avatarCleared)) ||
+      (key === 'bannerUrl' && (bannerIsLocal || bannerCleared))
     );
-    if (localFields.length) {
-      const currentLocal = readLocalProfileCustomizations();
-      const nextLocal = { ...currentLocal };
-      for (const key of localFields) nextLocal[key] = (payload as Record<string, unknown>)[key];
+    const currentLocal = readLocalProfileCustomizations();
+    const nextLocal = { ...currentLocal };
+    for (const key of localFields) nextLocal[key] = (payload as Record<string, unknown>)[key];
+
+    // A hosted URL replaces any older locally-uploaded image. An empty value is
+    // kept locally as an explicit removal so stale data URLs cannot reappear.
+    if (payload.avatarUrl !== undefined && !avatarIsLocal && !avatarCleared) delete nextLocal.avatarUrl;
+    if (payload.bannerUrl !== undefined && !bannerIsLocal && !bannerCleared) delete nextLocal.bannerUrl;
+
+    if (localFields.length || (payload.avatarUrl !== undefined && !avatarIsLocal && !avatarCleared) ||
+        (payload.bannerUrl !== undefined && !bannerIsLocal && !bannerCleared)) {
       localStorage.setItem(PROFILE_CUSTOMIZATION_STORAGE_KEY, JSON.stringify(nextLocal));
     }
 
