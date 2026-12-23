@@ -40,6 +40,7 @@ import { formatRelativeTime } from '../lib/format';
 import { Avatar, SwitchRow, VexraLogo } from '../components/ui';
 import { AccountSettingsView } from '../components/AccountSettingsView';
 import { ContentSocialSettingsView } from '../components/ContentSocialSettingsView';
+import { AppUpdatesView } from '../components/AppUpdatesView';
 
 type SettingsSubPage =
   | null
@@ -63,7 +64,8 @@ type SettingsSubPage =
   | 'advanced'
   | 'support'
   | 'acknowledgements'
-  | 'whats-new';
+  | 'whats-new'
+  | 'app-updates';
 
 interface SettingsRow {
   id: string;
@@ -389,6 +391,13 @@ export function SettingsPage({
             keywords: 'credits licenses about',
             onPress: () => setActiveSubPage('acknowledgements'),
           },
+          {
+            id: 'app-updates',
+            label: 'App Updates',
+            icon: RefreshCw,
+            keywords: 'software update version latest check install',
+            onPress: () => setActiveSubPage('app-updates'),
+          },
         ],
       },
       {
@@ -446,6 +455,7 @@ export function SettingsPage({
     support: 'Support',
     acknowledgements: 'Acknowledgements',
     'whats-new': "What's New",
+    'app-updates': 'App Updates',
   };
 
   const themeOptions: Array<{ id: AppTheme; label: string; description: string; preview: string }> = [
@@ -913,6 +923,8 @@ export function SettingsPage({
             )}
           </div>
         )}
+
+        {activeSubPage === 'app-updates' && <AppUpdatesView />}
 
         {activeSubPage === 'whats-new' && (
           <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-5 space-y-3">
