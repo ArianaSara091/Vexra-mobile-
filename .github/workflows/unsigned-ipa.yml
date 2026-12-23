@@ -71,8 +71,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="unsigned-build-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" VEXRA-unsigned.ipa \\
-            --repo "$GITHUB_REPOSITORY" \\
-            --title "VEXRA iOS unsigned build #${GITHUB_RUN_NUMBER}" \\
-            --notes "Unsigned iOS IPA build. This file is not signed and cannot be installed until signed with a valid iOS signing certificate." \\
-            --prerelease
+          gh release create "$TAG" VEXRA-unsigned.ipa --repo "$GITHUB_REPOSITORY" --title "VEXRA iOS unsigned build #${GITHUB_RUN_NUMBER}" --notes "Unsigned iOS IPA. Requires valid iOS signing before installation." --prerelease
