@@ -6,5 +6,10 @@
     "contentInset": "never",
     "preferredContentMode": "mobile"
   },
-  "server": {}
+  "server": {},
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
 }
