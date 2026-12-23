@@ -228,7 +228,7 @@ export function MessagesPage({
   const incomingCount = requests.filter((r) => r.direction === 'incoming').length;
 
   return (
-    <div className="h-full min-h-0 flex bg-[var(--bg-canvas)] overflow-hidden pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0">
+    <div className="h-full min-h-0 flex bg-[var(--bg-canvas)] overflow-hidden pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0 vexra-page">
       {/* Left pane: Conversation list / Friends */}
       <section
         className={`${
