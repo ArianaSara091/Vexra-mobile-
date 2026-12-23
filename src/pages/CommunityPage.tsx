@@ -547,7 +547,7 @@ export function CommunityPage({
   }
 
   return (
-    <div className="h-full flex bg-[var(--bg-canvas)] overflow-hidden pb-16 lg:pb-0">
+    <div className="h-full min-h-0 flex bg-[var(--bg-canvas)] overflow-hidden pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0">
       {/* Desktop Server Icon Rail */}
       <div className="hidden lg:flex w-[68px] shrink-0">{renderServerRailContent(false)}</div>
 
@@ -611,7 +611,7 @@ export function CommunityPage({
         </header>
 
         {/* Messages Feed */}
-        <div className="flex-1 overflow-y-auto vexra-scroll px-3 sm:px-5 py-4 space-y-1">
+        <div className="flex-1 min-h-0 overflow-y-auto vexra-scroll px-3 sm:px-5 py-4 space-y-1">
           {!activeServer ? (
             <EmptyState
               icon={Compass}
