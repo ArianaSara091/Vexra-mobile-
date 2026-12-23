@@ -76,7 +76,7 @@ export function DesktopNavRail({
               title={item.label}
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
-              className={`relative w-14 h-14 rounded-[20px] flex items-center justify-center transition-all duration-200 cursor-pointer ${
+              className={`relative w-11 h-11 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded-[16px] md:rounded-[20px] flex items-center justify-center transition-all duration-200 cursor-pointer ${
                 active
                   ? 'bg-[var(--accent)] text-white shadow-[0_8px_24px_rgba(255,50,152,0.28)]'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
