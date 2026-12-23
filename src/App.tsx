@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, Coins, Menu } from 'lucide-react';
+import { Bell } from 'lucide-react';
 import type { DashboardPayload, NavPage, UserProfile } from './types';
 import { api, getAuthToken, initializeAuthToken, setAuthToken } from './lib/api';
-import { ToastStack, type ToastItem, VexraLogo } from './components/ui';
+import { Avatar, ToastStack, type ToastItem, VexraLogo } from './components/ui';
 import { DesktopNavRail, GlobalAppDrawer } from './components/AppNavigation';
 import { DashboardPage } from './pages/DashboardPage';
 import { CommunityPage } from './pages/CommunityPage';
@@ -18,7 +18,7 @@ export default function App() {
   const [booting, setBooting] = useState(true);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [dashboard, setDashboard] = useState<DashboardPayload | null>(null);
-  const [activePage, setActivePage] = useState<NavPage>('dashboard');
+  const [activePage, setActivePage] = useState<NavPage>('messages');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedServerId, setSelectedServerId] = useState<string | null>(null);
   const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
@@ -130,7 +130,7 @@ export default function App() {
     await setAuthToken(null);
     setUser(null);
     setDashboard(null);
-    setActivePage('dashboard');
+    setActivePage('messages');
     notify('Signed out', 'info');
   };
 
@@ -138,7 +138,7 @@ export default function App() {
     await setAuthToken(token);
     setUser(authedUser);
     syncTheme(authedUser);
-    setActivePage('dashboard');
+    setActivePage('messages');
     await loadDashboard();
     notify(`Signed in as ${authedUser.displayName}`);
   };
@@ -164,53 +164,13 @@ export default function App() {
   return (
     <div className="h-dvh-app w-full flex overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <DesktopNavRail
-          activePage={activePage}
-          onNavigate={handleNavigate}
-          user={user}
-          unreadMessages={unreadMessages}
-          unreadNotifications={unreadNotifications}
-          onOpenAdmin={() => handleNavigate('admin')}
+        activePage={activePage}
+        onNavigate={handleNavigate}
+        user={user}
+        unreadMessages={unreadMessages}
       />
 
-      {activePage === 'dashboard' && <div className="lg:hidden fixed top-0 left-[64px] sm:left-[76px] md:left-[84px] right-0 z-40 pt-safe bg-[var(--bg-glass)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
-        <header className="h-14 px-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <button type="button" onClick={() => setDrawerOpen(true)} aria-label="Open menu" className="h-10 w-8 flex items-center justify-center text-[var(--text-secondary)]">
-              <Menu className="h-6 w-6" />
-            </button>
-            <VexraLogo size={36} />
-            <span className="font-display font-bold text-xl tracking-tight">VEXRA</span>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="h-11 px-3 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] flex items-center gap-2 text-sm font-medium">
-              <Coins className="h-5 w-5 text-[var(--accent-text)]" />
-              <span className="tabular-nums">{user.tokens.toLocaleString()}</span>
-            </div>
-            <button type="button" onClick={() => handleNavigate('notifications')} aria-label="Notifications" className="h-10 w-9 flex items-center justify-center text-[var(--text-secondary)] relative">
-              <Bell className="h-6 w-6" />
-              {unreadNotifications > 0 && <span className="absolute top-1 right-0 h-2 w-2 rounded-full bg-rose-500" />}
-            </button>
-          </div>
-        </header>
-      </div>}
-
       <main className={`flex-1 min-w-0 h-full overflow-hidden ${activePage === 'dashboard' ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))]' : 'pt-0'} lg:pt-0`}>
-        {activePage === 'dashboard' && dashboard && (
-          <DashboardPage
-            data={dashboard}
-            onNavigate={handleNavigate}
-            onOpenDrawer={() => setDrawerOpen(true)}
-            onOpenServer={(serverId) => {
-              setSelectedServerId(serverId);
-              setActivePage('community');
-            }}
-            onOpenConversation={(convId) => {
-              setSelectedConvId(convId);
-              setActivePage('messages');
-            }}
-          />
-        )}
-
         {activePage === 'community' && (
           <CommunityPage
             user={user}
@@ -239,7 +199,6 @@ export default function App() {
             onNotify={notify}
             onOpenDrawer={() => setDrawerOpen(true)}
             onUnreadChange={setUnreadMessages}
-            onOpenServer={(serverId) => handleNavigate('community', serverId || undefined)}
             onOpenProfile={() => handleNavigate('profile')}
           />
         )}
@@ -302,6 +261,28 @@ export default function App() {
           />
         )}
       </main>
+
+      {activePage !== 'messages' && (
+        <button
+          type="button"
+          onClick={() => handleNavigate('profile')}
+          aria-label="Open your profile"
+          className="fixed z-30 left-[76px] sm:left-[88px] md:left-[100px] right-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] h-[68px] rounded-[22px] border border-white/10 bg-gradient-to-r from-[#21172d] via-[#252b43] to-[#a7c7df] shadow-[0_12px_36px_rgba(0,0,0,.32)] flex items-center gap-3 px-3 text-left overflow-hidden"
+        >
+          <Avatar name={user.displayName} src={user.avatarUrl} size="lg" status={user.status} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="text-[15px] font-bold italic text-white truncate">{user.displayName}</span>
+              <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white/90">{user.isPremium ? 'PLUS' : 'VEXRA'}</span>
+            </div>
+            <div className="mt-1 text-xs text-white/65 truncate">{user.statusEmoji ? `${user.statusEmoji} ` : ''}{user.customStatus || 'Set a custom status'}</div>
+          </div>
+          <div className="shrink-0 flex items-center gap-2">
+            {unreadNotifications > 0 && <span className="h-5 min-w-5 rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white flex items-center justify-center">{unreadNotifications}</span>}
+            <span className="rounded-full bg-black/20 px-3 py-2 text-[11px] text-white/80">{user.status.toUpperCase()}</span>
+          </div>
+        </button>
+      )}
 
       <GlobalAppDrawer
         open={drawerOpen}
