@@ -38,12 +38,20 @@ export function ShopPage({
 
   const load = async () => {
     try {
-      const [catRes, histRes] = await Promise.all([api.getShopCatalog(), api.getShopHistory()]);
+      const catRes = await api.getShopCatalog();
       setProducts(catRes.products);
       setStripeConfigured(catRes.stripeConfigured);
-      setOrders(histRes.orders);
     } catch (err: any) {
-      onNotify(err.message || 'Could not load shop', 'error');
+      onNotify(err.message || 'Could not load shop catalog', 'error');
+    }
+
+    // Order history is optional: an older production API may not expose it yet.
+    // It must never prevent the product catalog from rendering.
+    try {
+      const histRes = await api.getShopHistory();
+      setOrders(histRes.orders);
+    } catch {
+      setOrders([]);
     } finally {
       setLoading(false);
     }
