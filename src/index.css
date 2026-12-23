@@ -92,8 +92,12 @@ html.theme-light {
   body,
   #root {
     height: 100%;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     margin: 0;
     padding: 0;
+    overflow-x: clip;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-family: var(--font-body);
