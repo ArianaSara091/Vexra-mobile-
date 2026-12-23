@@ -710,7 +710,7 @@ export function DiscordProfileSheet({
                       <div
                         className="rounded-full"
                         style={
-                          decorationOpt.id !== 'none'
+                          decorationOpt.id !== 'none' && !pvAvatar
                             ? {
                                 background: decorationOpt.ringCss,
                                 padding: 3,
