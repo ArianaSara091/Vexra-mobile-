@@ -559,7 +559,7 @@ export function CommunityPage({
       {/* Main Chat Area */}
       <div className="flex-1 min-w-0 flex flex-col bg-[var(--bg-canvas)]">
         {/* Channel Top Bar */}
-        <header className="h-14 shrink-0 px-3 sm:px-4 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-xl pt-safe">
+        <header className="min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] shrink-0 px-3 sm:px-4 pt-safe flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-xl">
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <button
               type="button"
