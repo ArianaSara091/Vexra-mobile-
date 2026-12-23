@@ -177,7 +177,7 @@ export function ProfilePage({
       )}
 
       {/* Centered mobile-native profile column (full-bleed on iPhone, refined on desktop) */}
-      <div className="relative z-10 w-full max-w-[540px] mx-auto min-h-full pb-40 lg:pb-28">
+      <div className="relative z-10 w-full max-w-[540px] mx-auto min-h-full pb-40 lg:pb-28" style={{ background: pageBg }}>
         {/* Full-bleed Top Banner */}
         <div
           className="relative h-40 sm:h-48 w-full overflow-hidden lg:rounded-b-[28px]"
