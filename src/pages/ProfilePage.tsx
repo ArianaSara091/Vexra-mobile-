@@ -208,7 +208,7 @@ export function ProfilePage({
           />
 
           {/* Top-left menu + unread badge pill matching Discord iOS header */}
-          <div className="absolute top-3 left-3.5 right-3.5 flex items-center justify-between pt-safe">
+          <div className="absolute top-0 left-3.5 right-3.5 flex items-center justify-between pt-safe">
             <button
               type="button"
               onClick={onOpenDrawer}
@@ -237,7 +237,7 @@ export function ProfilePage({
         {/* Profile Identity Section */}
         <div className="px-4 sm:px-5">
           {/* Avatar overlapping banner + Thought-bubble status */}
-          <div className="-mt-11 flex items-end gap-2.5">
+          <div className="-mt-11 flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setSheetView('edit-main')}
@@ -265,12 +265,12 @@ export function ProfilePage({
               type="button"
               onClick={() => setSheetView('edit-status')}
               aria-label="Edit custom status"
-              className="mb-1.5 min-h-[40px] max-w-[178px] rounded-[14px] bg-[#1f1f27] border border-white/[0.08] px-2.5 py-2 flex items-start gap-1.5 text-left shadow-lg hover:bg-[#292933] transition-colors cursor-pointer"
+              className="min-h-[40px] max-w-[142px] rounded-[14px] bg-[#1f1f27] border border-white/[0.08] px-2.5 py-2 flex items-start gap-1.5 text-left shadow-lg hover:bg-[#292933] transition-colors cursor-pointer"
             >
               <span className="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-white/[0.14] flex items-center justify-center">
                 <Plus className="h-3 w-3 text-white/85" strokeWidth={2.5} />
               </span>
-              <span className="min-w-0 text-[11px] leading-[1.25] italic text-white/90 line-clamp-2">
+              <span className="min-w-0 text-[10px] leading-[1.25] italic text-white/90 line-clamp-2">
                 {user.statusEmoji ? <span className="mr-1 not-italic">{user.statusEmoji}</span> : null}
                 {user.customStatus || "What's your most useless talent?"}
               </span>
