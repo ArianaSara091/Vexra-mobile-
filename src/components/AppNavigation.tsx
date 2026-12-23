@@ -185,7 +185,7 @@ export function MobileBottomNav({
               aria-current={tab.active ? 'page' : undefined}
               className="relative flex flex-col items-center justify-center min-h-[48px] gap-1 transition-colors cursor-pointer"
             >
-              <div className="relative flex items-center justify-center">
+              <div className={`relative flex items-center justify-center h-10 w-10 rounded-xl transition-all ${!tab.isAvatar && tab.active ? "bg-[var(--accent)] shadow-[0_8px_22px_rgba(255,50,152,0.28)]" : ""}`}>
                 {tab.isAvatar ? (
                   <div
                     className={`rounded-full p-[1.5px] transition-all ${
@@ -197,7 +197,7 @@ export function MobileBottomNav({
                 ) : (
                   <Icon
                     className={`h-[21px] w-[21px] transition-colors ${
-                      tab.active ? 'text-[var(--accent)] drop-shadow-[0_0_10px_rgba(255,50,152,0.3)]' : 'text-[var(--text-muted)]'
+                      tab.active ? 'text-white' : 'text-[var(--text-muted)]'
                     }`}
                   />
                 )}
