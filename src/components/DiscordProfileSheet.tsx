@@ -723,7 +723,6 @@ export function DiscordProfileSheet({
                           name={pvName}
                           src={pvAvatar}
                           size="xl"
-                          status={pvStatus}
                         />
                       </div>
                     </div>
