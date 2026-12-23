@@ -78,7 +78,7 @@ export function ProfileCardPreview({
             alt={`${user.displayName} banner`}
             referrerPolicy="no-referrer"
             onError={() => setBannerFailed(true)}
-            className="h-full w-full object-cover opacity-85"
+            className="h-full w-full object-cover object-center opacity-85"
           />
         ) : (
           <div
