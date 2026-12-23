@@ -10,6 +10,9 @@ on:
       - "public/**"
       - "index.html"
       - "vite.config.*"
+      - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.*"
 
 permissions:
   contents: read
@@ -31,7 +34,7 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Build web bundle
         run: npm run build
