@@ -9,6 +9,7 @@ import {
   Heart,
   Menu,
   Pencil,
+  Plus,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -258,6 +259,21 @@ export function ProfilePage({
               >
                 <Avatar name={user.displayName} src={user.avatarUrl} size="xl" status={user.status} />
               </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSheetView('edit-status')}
+              aria-label="Edit custom status"
+              className="mb-1.5 min-h-[40px] max-w-[178px] rounded-[14px] bg-[#1f1f27] border border-white/[0.08] px-2.5 py-2 flex items-start gap-1.5 text-left shadow-lg hover:bg-[#292933] transition-colors cursor-pointer"
+            >
+              <span className="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-white/[0.14] flex items-center justify-center">
+                <Plus className="h-3 w-3 text-white/85" strokeWidth={2.5} />
+              </span>
+              <span className="min-w-0 text-[11px] leading-[1.25] italic text-white/90 line-clamp-2">
+                {user.statusEmoji ? <span className="mr-1 not-italic">{user.statusEmoji}</span> : null}
+                {user.customStatus || "What's your most useless talent?"}
+              </span>
             </button>
 
           </div>
