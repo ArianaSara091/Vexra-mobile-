@@ -51,7 +51,7 @@ export function DesktopNavRail({
   ];
 
   return (
-    <aside className="hidden lg:flex flex-col items-center w-[72px] shrink-0 bg-[var(--bg-rail)] border-r border-[var(--border-subtle)] py-3 gap-2 select-none">
+    <aside className="hidden lg:flex flex-col items-center w-[84px] shrink-0 bg-[var(--bg-rail)] border-r border-[var(--border-subtle)] py-4 gap-3 select-none">
       <button
         type="button"
         onClick={() => onNavigate('dashboard')}
@@ -76,9 +76,9 @@ export function DesktopNavRail({
               title={item.label}
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
-              className={`relative w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-150 cursor-pointer ${
+              className={`relative w-14 h-14 rounded-[20px] flex items-center justify-center transition-all duration-200 cursor-pointer ${
                 active
-                  ? 'bg-[var(--accent)] text-white shadow-sm'
+                  ? 'bg-[var(--accent)] text-white shadow-[0_8px_24px_rgba(255,50,152,0.28)]'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -172,9 +172,9 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Mobile navigation"
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-glass)] backdrop-blur-xl border-t border-[var(--border-subtle)] pb-safe"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-glass)] backdrop-blur-2xl border-t border-[var(--border-subtle)] pb-safe shadow-[0_-12px_36px_rgba(0,0,0,0.22)]"
     >
-      <div className="grid grid-cols-5 h-16 items-center px-1">
+      <div className="grid grid-cols-5 h-[4.5rem] items-center px-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           return (
@@ -197,7 +197,7 @@ export function MobileBottomNav({
                 ) : (
                   <Icon
                     className={`h-[21px] w-[21px] transition-colors ${
-                      tab.active ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+                      tab.active ? 'text-[var(--accent)] drop-shadow-[0_0_10px_rgba(255,50,152,0.3)]' : 'text-[var(--text-muted)]'
                     }`}
                   />
                 )}
