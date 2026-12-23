@@ -244,7 +244,6 @@ export function GlobalAppDrawer({
     {
       title: 'Workspace',
       items: [
-        { id: 'dashboard', label: 'Home / Dashboard', icon: Home },
         { id: 'community', label: 'Community Servers', icon: Hash },
         { id: 'friends', label: 'Friends', icon: Users },
         { id: 'messages', label: 'Direct Messages', icon: MessageCircle, badge: unreadMessages },
