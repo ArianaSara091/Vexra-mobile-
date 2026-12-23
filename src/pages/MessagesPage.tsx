@@ -472,7 +472,7 @@ export function MessagesPage({
       <section className={`${mobileChatOpen ? 'flex' : 'hidden lg:flex'} flex-1 min-w-0 flex-col bg-[var(--bg-canvas)]`}>
         {activeConversation ? (
           <>
-            <header className="h-14 shrink-0 px-3 sm:px-5 flex items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-xl pt-safe">
+            <header className="shrink-0 min-h-[calc(5.25rem+env(safe-area-inset-top,0px))] px-3 sm:px-5 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] pb-3 flex items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-xl box-border">
               <button
                 type="button"
                 onClick={() => setMobileChatOpen(false)}
