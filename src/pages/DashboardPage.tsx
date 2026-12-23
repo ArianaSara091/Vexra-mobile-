@@ -74,7 +74,7 @@ export function DashboardPage({
 
   return (
     <div className="h-full overflow-y-auto vexra-scroll">
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 lg:px-8 h-14 bg-[var(--bg-glass)] backdrop-blur-xl border-b border-[var(--border-subtle)] pt-safe">
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 lg:px-8 min-h-14 h-auto bg-[var(--bg-glass)] backdrop-blur-xl border-b border-[var(--border-subtle)] pt-safe">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
