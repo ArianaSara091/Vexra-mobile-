@@ -163,7 +163,7 @@ export default function App() {
 
   return (
     <div className="h-dvh-app w-full flex overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {activePage !== 'profile' && (
+      {activePage !== 'profile' && activePage !== 'settings' && (
         <DesktopNavRail
           activePage={activePage}
           onNavigate={handleNavigate}
