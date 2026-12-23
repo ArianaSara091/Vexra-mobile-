@@ -36,7 +36,7 @@ export function AuthPage({
   };
 
   return (
-    <div className="min-h-[100dvh] w-full flex flex-col items-center justify-center bg-[var(--bg-canvas)] px-5 py-10">
+    <div className="min-h-[100dvh] w-full flex flex-col items-center justify-center bg-[var(--bg-canvas)] px-5 py-10 vexra-page">
       <div className="w-full max-w-sm space-y-6 animate-vexra-in">
         <div className="flex flex-col items-center text-center">
           <VexraLogo size={48} />
