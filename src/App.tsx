@@ -170,10 +170,8 @@ export default function App() {
           unreadMessages={unreadMessages}
           unreadNotifications={unreadNotifications}
           onOpenAdmin={() => handleNavigate('admin')}
-        />
       />
 
-      
       {activePage === 'dashboard' && <div className="fixed top-0 left-[64px] sm:left-[76px] md:left-[84px] right-0 z-40 pt-safe bg-[var(--bg-glass)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
         <header className="h-14 px-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
