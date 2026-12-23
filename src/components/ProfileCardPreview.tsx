@@ -132,7 +132,6 @@ export function ProfileCardPreview({
                 name={user.displayName}
                 src={user.avatarUrl}
                 size={compact ? 'lg' : 'xl'}
-                status={user.status}
               />
             </div>
           </div>
