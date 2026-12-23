@@ -172,7 +172,7 @@ export default function App() {
           onOpenAdmin={() => handleNavigate('admin')}
       />
 
-      {activePage === 'dashboard' && <div className="fixed top-0 left-[64px] sm:left-[76px] md:left-[84px] right-0 z-40 pt-safe bg-[var(--bg-glass)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
+      {activePage === 'dashboard' && <div className="lg:hidden fixed top-0 left-[64px] sm:left-[76px] md:left-[84px] right-0 z-40 pt-safe bg-[var(--bg-glass)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
         <header className="h-14 px-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button type="button" onClick={() => setDrawerOpen(true)} aria-label="Open menu" className="h-10 w-8 flex items-center justify-center text-[var(--text-secondary)]">
@@ -194,7 +194,7 @@ export default function App() {
         </header>
       </div>}
 
-      <main className={`flex-1 min-w-0 h-full overflow-hidden ${activePage === 'dashboard' ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))]' : 'pt-0'} `}>
+      <main className={`flex-1 min-w-0 h-full overflow-hidden ${activePage === 'dashboard' ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))]' : 'pt-0'} lg:pt-0`}>
         {activePage === 'dashboard' && dashboard && (
           <DashboardPage
             data={dashboard}
