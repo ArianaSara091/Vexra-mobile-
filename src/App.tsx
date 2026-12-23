@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { DashboardPayload, NavPage, UserProfile } from './types';
-import { api, getAuthToken, setAuthToken } from './lib/api';
+import { api, getAuthToken, initializeAuthToken, setAuthToken } from './lib/api';
 import { ToastStack, type ToastItem, VexraLogo } from './components/ui';
 import { DesktopNavRail, GlobalAppDrawer, MobileBottomNav } from './components/AppNavigation';
 import { DashboardPage } from './pages/DashboardPage';
@@ -68,6 +68,7 @@ export default function App() {
     // Restore only a previously authenticated VEXRA session. This never creates a demo account.
     let active = true;
     const restoreSession = async () => {
+      try { await initializeAuthToken(); } catch { /* Fail closed if secure storage cannot be read. */ }
       if (!getAuthToken()) { if (active) setBooting(false); return; }
       try {
         const session = await api.me();
@@ -81,7 +82,7 @@ export default function App() {
         setUnreadMessages(data.stats.unreadMessages);
         setUnreadNotifications(data.stats.unreadNotifications);
       } catch {
-        setAuthToken(null);
+        await setAuthToken(null);
         if (active) { setUser(null); setDashboard(null); }
       } finally { if (active) setBooting(false); }
     };
@@ -125,7 +126,7 @@ export default function App() {
     } catch {
       // ignore if already expired
     }
-    setAuthToken(null);
+    await setAuthToken(null);
     setUser(null);
     setDashboard(null);
     setActivePage('dashboard');
@@ -133,7 +134,7 @@ export default function App() {
   };
 
   const handleAuthenticated = async (token: string, authedUser: UserProfile) => {
-    setAuthToken(token);
+    await setAuthToken(token);
     setUser(authedUser);
     syncTheme(authedUser);
     setActivePage('dashboard');
