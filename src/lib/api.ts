@@ -68,8 +68,23 @@ function readLocalSettings(): UserSettings {
   } catch { return defaultSettings; }
 }
 
+const PROFILE_CUSTOMIZATION_STORAGE_KEY = 'vexra.mobile.profile.customization';
+const LOCAL_PROFILE_FIELDS = [
+  'displayNameStyle', 'pronouns', 'customStatus', 'statusEmoji', 'status',
+  'themePrimary', 'themeAccent', 'avatarDecoration', 'profileEffect',
+  'profileFrame', 'nameplate', 'serverTag', 'showLegacyBadge', 'privateNote',
+] as const;
+
+function readLocalProfileCustomizations(): Record<string, unknown> {
+  try {
+    const saved = localStorage.getItem(PROFILE_CUSTOMIZATION_STORAGE_KEY);
+    return saved ? JSON.parse(saved) : {};
+  } catch { return {}; }
+}
+
 function mapVexraUser(auth: any, profile: any = {}, entitlements: any = {}, wallet: any = {}, badgeData: any[] = []): UserProfile {
   const role = auth?.role === 'owner' || auth?.role === 'admin' ? 'admin' : auth?.role === 'staff' ? 'moderator' : 'member';
+  const localCustomizations = readLocalProfileCustomizations();
   return {
     id: auth?.id || '',
     username: auth?.username || profile?.username || '',
@@ -100,7 +115,8 @@ function mapVexraUser(auth: any, profile: any = {}, entitlements: any = {}, wall
     hasPassword: true,
     accountStatus: auth?.accountStatus === 'suspended' ? 'suspended' : 'all-good',
     settings: readLocalSettings(),
-  };
+    ...localCustomizations,
+  } as UserProfile;
 }
 
 async function loadMainProfile(): Promise<any> {
@@ -228,8 +244,6 @@ export const api = {
   // Profile & Settings
   updateProfile: async (payload: Partial<UserProfile>) => {
     const supported = new Set(['username', 'displayName', 'bio', 'avatarUrl', 'bannerUrl', 'accentColor', 'wishlist']);
-    const unsupported = Object.keys(payload).filter(key => !supported.has(key));
-    if (unsupported.length) throw new ApiError('These mobile profile fields are not supported by the live VEXRA profile API: ' + unsupported.join(', '), 501);
     const body: Record<string, unknown> = {};
     if (payload.username !== undefined) body.username = payload.username;
     if (payload.displayName !== undefined) body.displayName = payload.displayName;
@@ -238,9 +252,21 @@ export const api = {
     if (payload.bannerUrl !== undefined) body.backgroundUrl = payload.bannerUrl;
     if (payload.accentColor !== undefined) body.accentColor = payload.accentColor;
     if (payload.wishlist !== undefined) localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(payload.wishlist));
-    const response = await request<any>('/api/dashboard/profile', { method: 'PUT', body: JSON.stringify(body) });
+
+    const localFields = Object.keys(payload).filter(key => !supported.has(key));
+    if (localFields.length) {
+      const currentLocal = readLocalProfileCustomizations();
+      const nextLocal = { ...currentLocal };
+      for (const key of localFields) nextLocal[key] = (payload as Record<string, unknown>)[key];
+      localStorage.setItem(PROFILE_CUSTOMIZATION_STORAGE_KEY, JSON.stringify(nextLocal));
+    }
+
+    let response: any = {};
+    if (Object.keys(body).length) {
+      response = await request<any>('/api/dashboard/profile', { method: 'PUT', body: JSON.stringify(body) });
+    }
     const current = await loadMainProfile();
-    return { user: mapVexraUser(response.user, current.profile, current.entitlements, current.wallet, current.badges) };
+    return { user: mapVexraUser(response.user || current.profile?.user || {}, current.profile, current.entitlements, current.wallet, current.badges) };
   },
   updateServerProfile: async (_serverId: string, _payload: Partial<ServerProfileOverride>): Promise<{ user: UserProfile }> => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
   resetServerProfile: async (_serverId: string): Promise<{ user: UserProfile }> => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
