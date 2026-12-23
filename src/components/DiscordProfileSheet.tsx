@@ -704,8 +704,8 @@ export function DiscordProfileSheet({
                   {/* Avatar with Decoration + Thought-bubble status */}
                   <div className="-mt-11 flex items-end gap-3">
                     <div
-                      className="relative shrink-0 rounded-full p-1"
-                      style={{ backgroundColor: pvPrimary }}
+                      className={`relative shrink-0 rounded-full ${pvAvatar ? 'p-0' : 'p-1'}`}
+                      style={{ backgroundColor: pvAvatar ? 'transparent' : pvPrimary }}
                     >
                       <div
                         className="rounded-full"
