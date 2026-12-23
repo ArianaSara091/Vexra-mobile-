@@ -14,7 +14,7 @@
     "CapacitorUpdater": {
       "autoUpdate": "atBackground",
       "appId": "com.vexra.mobile",
-      "version": "1.16.2"
+      "version": "1.16.3"
     }
   }
 }
