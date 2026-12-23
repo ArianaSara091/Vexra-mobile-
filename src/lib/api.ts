@@ -248,12 +248,18 @@ export const api = {
     if (payload.username !== undefined) body.username = payload.username;
     if (payload.displayName !== undefined) body.displayName = payload.displayName;
     if (payload.bio !== undefined) body.bio = payload.bio;
-    if (payload.avatarUrl !== undefined) body.avatarUrl = payload.avatarUrl;
-    if (payload.bannerUrl !== undefined) body.backgroundUrl = payload.bannerUrl;
+    // The live profile API accepts hosted HTTP(S) media URLs, not data: URLs
+    // produced by the native image picker. Keep uploaded image data locally.
+    const avatarIsLocal = typeof payload.avatarUrl === 'string' && payload.avatarUrl.startsWith('data:');
+    const bannerIsLocal = typeof payload.bannerUrl === 'string' && payload.bannerUrl.startsWith('data:');
+    if (payload.avatarUrl !== undefined && !avatarIsLocal) body.avatarUrl = payload.avatarUrl;
+    if (payload.bannerUrl !== undefined && !bannerIsLocal) body.backgroundUrl = payload.bannerUrl;
     if (payload.accentColor !== undefined) body.accentColor = payload.accentColor;
     if (payload.wishlist !== undefined) localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(payload.wishlist));
 
-    const localFields = Object.keys(payload).filter(key => !supported.has(key));
+    const localFields = Object.keys(payload).filter(key =>
+      !supported.has(key) || (key === 'avatarUrl' && avatarIsLocal) || (key === 'bannerUrl' && bannerIsLocal)
+    );
     if (localFields.length) {
       const currentLocal = readLocalProfileCustomizations();
       const nextLocal = { ...currentLocal };
