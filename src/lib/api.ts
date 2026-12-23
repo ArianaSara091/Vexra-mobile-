@@ -132,8 +132,11 @@ async function completeAuthResponse(response: any): Promise<{ token: string; use
 export async function setAuthToken(token: string | null): Promise<void> {
   authToken = token;
   if (Capacitor.isNativePlatform()) {
-    if (token) await SecureStoragePlugin.set({ key: AUTH_TOKEN_STORAGE_KEY, value: token });
-    else await SecureStoragePlugin.remove({ key: AUTH_TOKEN_STORAGE_KEY });
+    if (token) {
+      await SecureStoragePlugin.set({ key: AUTH_TOKEN_STORAGE_KEY, value: token });
+    } else {
+      try { await SecureStoragePlugin.remove({ key: AUTH_TOKEN_STORAGE_KEY }); } catch { /* The in-memory session is still cleared. */ }
+    }
     try { localStorage.removeItem(LEGACY_AUTH_TOKEN_STORAGE_KEY); } catch { /* ignore legacy cleanup errors */ }
     return;
   }
