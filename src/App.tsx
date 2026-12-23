@@ -163,12 +163,14 @@ export default function App() {
 
   return (
     <div className="h-dvh-app w-full flex overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <DesktopNavRail
-        activePage={activePage}
-        onNavigate={handleNavigate}
-        user={user}
-        unreadMessages={unreadMessages}
-      />
+      {activePage !== 'profile' && (
+        <DesktopNavRail
+          activePage={activePage}
+          onNavigate={handleNavigate}
+          user={user}
+          unreadMessages={unreadMessages}
+        />
+      )}
 
       <main className="flex-1 min-w-0 h-full overflow-hidden">
         {activePage === 'dashboard' && dashboard && (
