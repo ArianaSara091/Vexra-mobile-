@@ -35,7 +35,7 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Build web bundle
         run: npm run build
@@ -45,4 +45,4 @@ jobs:
           CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
         run: |
           test -n "$CAPGO_TOKEN"
-          npx --yes @capgo/cli@latest bundle upload com.vexra.mobile --path ./dist --channel production --apikey "$CAPGO_TOKEN" --auto-bump
+          npx --yes @capgo/cli@latest bundle upload com.vexra.mobile --path ./dist --channel production --apikey "$CAPGO_TOKEN" --auto-bump --delta
