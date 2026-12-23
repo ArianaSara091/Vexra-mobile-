@@ -63,13 +63,29 @@ jobs:
           APP_PATH="build/ios/Build/Products/Release-iphoneos/App.app"
           test -d "$APP_PATH"
           test -f "$APP_PATH/Info.plist"
-          rm -rf Payload VEXRA-unsigned.ipa
+          rm -rf Payload VEXRA-unsigned.ipa VEXRA-unsigned.zip VEXRA-unsigned.sha256
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/App.app
           zip -qry VEXRA-unsigned.ipa Payload
           unzip -tq VEXRA-unsigned.ipa
-          unzip -Z1 VEXRA-unsigned.ipa | grep -q '^Payload/App.app/Info.plist$'
-          ls -lh VEXRA-unsigned.ipa
+          unzip -Z1 VEXRA-unsigned.ipa | grep -q '^Payload/App.app/Info.plist
+
+      - name: Publish direct IPA download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="unsigned-build-${GITHUB_RUN_NUMBER}"
+          IPA_NAME="VEXRA-unsigned-${GITHUB_RUN_NUMBER}.ipa"
+          mv VEXRA-unsigned.ipa "$IPA_NAME"
+          mv VEXRA-unsigned.zip "VEXRA-unsigned-${GITHUB_RUN_NUMBER}.zip"
+          mv VEXRA-unsigned.sha256 "VEXRA-unsigned-${GITHUB_RUN_NUMBER}.sha256"
+          gh release create "$TAG" "$IPA_NAME" "VEXRA-unsigned-${GITHUB_RUN_NUMBER}.zip" "VEXRA-unsigned-${GITHUB_RUN_NUMBER}.sha256" --repo "$GITHUB_REPOSITORY" --title "VEXRA iOS unsigned build #${GITHUB_RUN_NUMBER}" --notes "Validated unsigned iOS IPA. ZIP copy is an alternate Telegram transfer format. Requires valid iOS signing before installation." --prerelease
+
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist" | grep -qx 'com.vexra.mobile'
+          shasum -a 256 VEXRA-unsigned.ipa > VEXRA-unsigned.sha256
+          ditto -c -k --sequesterRsrc --keepParent VEXRA-unsigned.ipa VEXRA-unsigned.zip
+          unzip -tq VEXRA-unsigned.zip
+          ls -lh VEXRA-unsigned.ipa VEXRA-unsigned.zip VEXRA-unsigned.sha256
 
       - name: Publish direct IPA download
         env:
