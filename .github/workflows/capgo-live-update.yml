@@ -20,7 +20,8 @@ permissions:
 
 concurrency:
   group: vexra-capgo-production
-  cancel-in-progress: true
+  # Let an active production upload finish; newer pushes wait instead of canceling it.
+  cancel-in-progress: false
 
 jobs:
   upload-live-update:
