@@ -51,7 +51,7 @@ export function DesktopNavRail({
   ];
 
   return (
-    <aside className="flex flex-col items-center w-[64px] sm:w-[76px] md:w-[84px] shrink-0 bg-[var(--bg-rail)] border-r border-[var(--border-subtle)] pt-safe pb-3 gap-2 select-none z-30">
+    <aside className="hidden lg:flex flex-col items-center w-[64px] sm:w-[76px] md:w-[84px] shrink-0 bg-[var(--bg-rail)] border-r border-[var(--border-subtle)] pt-safe pb-3 gap-2 select-none z-30">
       <button
         type="button"
         onClick={() => onNavigate('dashboard')}
