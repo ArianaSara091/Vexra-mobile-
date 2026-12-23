@@ -276,7 +276,7 @@ export default function App() {
           type="button"
           onClick={() => handleNavigate('profile')}
           aria-label="Open your profile"
-          className="fixed z-30 left-[76px] sm:left-[88px] md:left-[100px] right-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] h-[68px] rounded-[22px] border border-white/10 bg-gradient-to-r from-[#21172d] via-[#252b43] to-[#a7c7df] shadow-[0_12px_36px_rgba(0,0,0,.32)] flex items-center gap-3 px-3 text-left overflow-hidden"
+          className="fixed z-30 left-[76px] sm:left-[88px] md:left-[100px] right-3 bottom-[calc(14px+env(safe-area-inset-bottom,0px))] h-[76px] rounded-[26px] border border-white/[0.14] bg-gradient-to-r from-[#1b1425] via-[#273149] to-[#8ea9c2] shadow-[0_10px_30px_rgba(0,0,0,.28)] backdrop-blur-xl flex items-center gap-3 px-3.5 text-left overflow-hidden"
         >
           <Avatar name={user.displayName} src={user.avatarUrl} size="lg" status={user.status} />
           <div className="min-w-0 flex-1">
