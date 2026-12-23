@@ -242,7 +242,7 @@ export function MessagesPage({
     <div className="relative h-full min-h-0 flex bg-[#100817] overflow-hidden vexra-page messages-aurora">
       {/* Discord-style server rail */}
       <aside className="messages-server-rail shrink-0 w-[66px] sm:w-[76px] lg:w-[84px] flex flex-col items-center pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+12px)] gap-3 border-r border-white/[0.07] bg-[#0b0611]">
-        <button type="button" onClick={() => onOpenServer('')} aria-label="Home" className="h-11 w-11 rounded-[15px] bg-[#ff2e98] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(255,46,152,.22)]">
+        <button type="button" onClick={() => setMobileChatOpen(false)} aria-label="Messages" className="h-11 w-11 rounded-[15px] bg-[#ff2e98] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(255,46,152,.22)]">
           <MessageCircle className="h-6 w-6 fill-current" />
         </button>
         <div className="w-9 h-px bg-white/10" />
@@ -276,7 +276,7 @@ export function MessagesPage({
                 type="button"
                 onClick={onOpenDrawer}
                 aria-label="Open menu"
-                className="lg:hidden min-h-[40px] min-w-[40px] -ml-2 flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                className="hidden"
               >
                 <Menu className="h-5 w-5" />
               </button>
