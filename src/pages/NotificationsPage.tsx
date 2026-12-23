@@ -95,7 +95,7 @@ export function NotificationsPage({
   const unreadCount = items.filter((n) => !n.read).length;
 
   return (
-    <div className="h-full overflow-y-auto vexra-scroll">
+    <div className="h-full overflow-y-auto vexra-scroll vexra-page">
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 lg:px-8 h-14 bg-[var(--bg-glass)] backdrop-blur-xl border-b border-[var(--border-subtle)] pt-safe">
         <div className="flex items-center gap-2">
           <button
