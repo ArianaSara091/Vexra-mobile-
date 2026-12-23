@@ -266,7 +266,7 @@ export const api = {
       response = await request<any>('/api/dashboard/profile', { method: 'PUT', body: JSON.stringify(body) });
     }
     const current = await loadMainProfile();
-    return { user: mapVexraUser(response.user || current.profile?.user || {}, current.profile, current.entitlements, current.wallet, current.badges) };
+    return { user: mapVexraUser(response.user || current.user || {}, current.profile, current.entitlements, current.wallet, current.badges) };
   },
   updateServerProfile: async (_serverId: string, _payload: Partial<ServerProfileOverride>): Promise<{ user: UserProfile }> => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
   resetServerProfile: async (_serverId: string): Promise<{ user: UserProfile }> => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
