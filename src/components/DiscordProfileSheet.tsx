@@ -733,10 +733,6 @@ export function DiscordProfileSheet({
                       disabled={!isSelf}
                       className={`mb-2 flex items-center gap-1.5 text-left ${isSelf ? 'cursor-pointer group' : 'cursor-default'}`}
                     >
-                      <div className="flex flex-col gap-1 -mt-2">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#1a1a22] block ml-1" />
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#1a1a22] block" />
-                      </div>
                       <div className="rounded-2xl bg-[#1a1a22] border border-white/[0.06] px-3.5 py-2 text-xs text-white/90 group-hover:bg-[#23232e] transition-colors max-w-[190px] truncate">
                         {pvEmoji ? <span className="mr-1">{pvEmoji}</span> : null}
                         {pvCustomStatus || (isSelf ? 'Add status…' : getStatusLabel(pvStatus))}
@@ -936,7 +932,8 @@ export function DiscordProfileSheet({
                                 <img
                                   src={activeTab === 'server' ? srvAvatarUrl || avatarUrl : avatarUrl}
                                   alt="Profile picture preview"
-                                  className="h-full w-full object-cover"
+                                  className="block h-full w-full aspect-square object-cover object-center"
+                                  style={{ objectPosition: '50% 50%' }}
                                 />
                               ) : (
                                 <Avatar
@@ -979,7 +976,6 @@ export function DiscordProfileSheet({
                           <div className="grid grid-cols-2 gap-3">
                             <button
                               type="button"
-                              disabled={!avatarUrl}
                               onClick={() => setAvatarUrl('')}
                               className="min-h-9 rounded-xl border border-rose-400/20 bg-rose-500/[0.06] text-xs font-semibold text-rose-300 hover:bg-rose-500/[0.12] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                             >
