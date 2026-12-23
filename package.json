@@ -25,7 +25,8 @@
     "dotenv": "^17.2.3",
     "@capacitor/core": "^7.4.3",
     "@capacitor/ios": "^7.4.3",
-    "capacitor-secure-storage-plugin": "0.12.0"
+    "capacitor-secure-storage-plugin": "0.12.0",
+    "@capgo/capacitor-updater": "lts-v7"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
