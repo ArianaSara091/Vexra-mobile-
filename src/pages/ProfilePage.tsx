@@ -624,24 +624,39 @@ export function ProfilePage({
         </div>
       </div>
 
-      {/* Compact profile quick actions, matching the reference screen. */}
-      <div className="fixed left-1/2 lg:left-[calc(50%+36px)] -translate-x-1/2 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] lg:bottom-6 z-30 pointer-events-auto">
-        <div className="flex items-center gap-0.5 rounded-[22px] bg-[#17151d]/[0.97] backdrop-blur-2xl border border-white/[0.10] px-2 py-1.5 shadow-[0_10px_30px_rgba(0,0,0,.55)]">
-          <button type="button" onClick={() => onNavigate('dashboard')} className="min-w-[58px] px-2 py-1.5 rounded-xl flex flex-col items-center gap-1 text-white/90 hover:bg-white/[0.07] transition-colors cursor-pointer">
-            <Trophy className="h-[19px] w-[19px]" />
-            <span className="text-[10px] font-medium leading-none">Quests</span>
+      {/* Signature floating Discord iOS quick-action pill (Alerts / Shop / Settings) */}
+      <div className="fixed left-1/2 lg:left-[calc(50%+36px)] -translate-x-1/2 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] lg:bottom-6 z-30 pointer-events-auto">
+        <div className="flex items-center gap-1 rounded-[26px] bg-[#16161d]/95 backdrop-blur-xl border border-white/[0.12] px-3 py-2 shadow-[0_14px_40px_rgba(0,0,0,0.65)]">
+          <button
+            type="button"
+            onClick={() => onNavigate('notifications')}
+            className="relative min-w-[66px] px-2.5 py-1.5 rounded-2xl flex flex-col items-center gap-1 text-white/90 hover:bg-white/[0.07] transition-colors cursor-pointer"
+          >
+            <div className="relative">
+              <Bell className="h-5 w-5" />
+              {unreadNotifications > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-[#16161d]" />
+              )}
+            </div>
+            <span className="text-[11px] font-medium leading-none">Alerts</span>
           </button>
-          <button type="button" onClick={() => onNavigate('shop')} className="min-w-[58px] px-2 py-1.5 rounded-xl flex flex-col items-center gap-1 text-white/90 hover:bg-white/[0.07] transition-colors cursor-pointer">
-            <Store className="h-[19px] w-[19px]" />
-            <span className="text-[10px] font-medium leading-none">Shop</span>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('shop')}
+            className="min-w-[66px] px-2.5 py-1.5 rounded-2xl flex flex-col items-center gap-1 text-white/90 hover:bg-white/[0.07] transition-colors cursor-pointer"
+          >
+            <Store className="h-5 w-5" />
+            <span className="text-[11px] font-medium leading-none">Shop</span>
           </button>
-          <button type="button" onClick={() => onNavigate('shop')} className="min-w-[58px] px-2 py-1.5 rounded-xl flex flex-col items-center gap-1 text-white/90 hover:bg-white/[0.07] transition-colors cursor-pointer">
-            <Gem className="h-[19px] w-[19px]" />
-            <span className="text-[10px] font-medium leading-none">Nitro</span>
-          </button>
-          <button type="button" onClick={() => onNavigate('settings')} className="min-w-[58px] px-2 py-1.5 rounded-xl flex flex-col items-center gap-1 text-white/90 hover:bg-white/[0.07] transition-colors cursor-pointer">
-            <Settings className="h-[19px] w-[19px]" />
-            <span className="text-[10px] font-medium leading-none">Settings</span>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('settings')}
+            className="min-w-[66px] px-2.5 py-1.5 rounded-2xl flex flex-col items-center gap-1 text-white/90 hover:bg-white/[0.07] transition-colors cursor-pointer"
+          >
+            <Settings className="h-5 w-5" />
+            <span className="text-[11px] font-medium leading-none">Settings</span>
           </button>
         </div>
       </div>

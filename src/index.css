@@ -4,15 +4,15 @@
 :root {
   /* VEXRA Aurora: deep plum surfaces with vivid rose and violet accents. */
   --bg-canvas: #100817;
-  --bg-rail: #0a050f;
-  --bg-sidebar: #150d1a;
-  --bg-surface: #1b1720;
-  --bg-elevated: #25202b;
-  --bg-hover: rgba(255, 255, 255, 0.052);
-  --bg-active: rgba(255, 47, 146, 0.14);
-  --bg-glass: rgba(16, 8, 22, 0.94);
-  --border-subtle: rgba(235, 225, 245, 0.075);
-  --border-strong: rgba(235, 225, 245, 0.13);
+  --bg-rail: #0b0511;
+  --bg-sidebar: #160b20;
+  --bg-surface: #21152b;
+  --bg-elevated: #2b1d36;
+  --bg-hover: rgba(255, 255, 255, 0.065);
+  --bg-active: rgba(255, 47, 146, 0.16);
+  --bg-glass: rgba(17, 8, 25, 0.9);
+  --border-subtle: rgba(235, 213, 255, 0.09);
+  --border-strong: rgba(235, 213, 255, 0.16);
   --text-primary: #f8f2fb;
   --text-secondary: #b7a9c2;
   --text-muted: #83758f;
@@ -51,14 +51,14 @@
 }
 
 html.theme-midnight {
-  --bg-canvas: #100817;
-  --bg-rail: #0a050f;
-  --bg-sidebar: #150d1a;
-  --bg-surface: #1b1720;
-  --bg-elevated: #25202b;
-  --bg-glass: rgba(16, 8, 22, 0.94);
-  --border-subtle: rgba(235, 225, 245, 0.075);
-  --border-strong: rgba(235, 225, 245, 0.13);
+  --bg-canvas: #0d0714;
+  --bg-rail: #090410;
+  --bg-sidebar: #13091d;
+  --bg-surface: #1e1328;
+  --bg-elevated: #291a35;
+  --bg-glass: rgba(13, 6, 20, 0.92);
+  --border-subtle: rgba(219, 194, 245, 0.09);
+  --border-strong: rgba(219, 194, 245, 0.16);
   --text-primary: #f8f2fb;
   --text-secondary: #b5a5c1;
   --text-muted: #80718d;
@@ -263,7 +263,10 @@ html.reduced-motion .animate-sheet-up {
 
 /* ── VEXRA Aurora: shared finish across every signed-in surface ── */
 .vexra-page {
-  background: var(--bg-canvas);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255, 50, 152, 0.075), transparent 34rem),
+    radial-gradient(ellipse at 92% 8%, rgba(139, 92, 246, 0.075), transparent 30rem),
+    var(--bg-canvas);
 }
 
 .vexra-page header {
@@ -321,7 +324,14 @@ nav button:active,
   background: rgba(255, 139, 196, 0.22);
 }
 
-
+@media (min-width: 1024px) {
+  .vexra-page {
+    background:
+      radial-gradient(ellipse at 18% 0%, rgba(255, 50, 152, 0.055), transparent 38rem),
+      radial-gradient(ellipse at 90% 4%, rgba(139, 92, 246, 0.06), transparent 34rem),
+      var(--bg-canvas);
+  }
+}
 
 @media (max-width: 640px) {
   .vexra-page header {
@@ -331,7 +341,12 @@ nav button:active,
 }
 
 
-/* Scrollable workspaces leave only the compact dock's footprint clear. */
+/* The shared profile dock is fixed over the lower edge of every workspace page. */
+main > .vexra-page:not(.messages-aurora) {
+  box-sizing: border-box;
+  padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+}
+
 .messages-aurora section:first-child .overflow-y-auto {
-  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
 }
