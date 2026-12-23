@@ -362,7 +362,7 @@ export function ProfilePage({
           <button
             type="button"
             onClick={() => setSheetView('edit-main')}
-            className="mt-4 w-full min-h-[46px] rounded-full bg-[#3a3a42] hover:bg-[#484852] active:scale-[0.99] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer"
+            className="mt-4 w-full min-h-[46px] rounded-full active:scale-[0.99] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer" style={{ backgroundColor: accent, boxShadow: `0 8px 24px ${accent}33` }}
           >
             <Pencil className="h-4 w-4" />
             <span>Edit Profile</span>
@@ -444,7 +444,7 @@ export function ProfilePage({
               {/* Bio section with clickable blue links */}
               <section className="px-1 pt-2">
                 <h2 className="text-xs font-semibold text-white/65 mb-2">Bio</h2>
-                <div className="text-[15px] text-white/95 space-y-0.5">
+                <div className="text-[15px] text-white/95 space-y-0.5 max-h-36 overflow-y-auto overscroll-contain break-words [overflow-wrap:anywhere] pr-1">
                   {user.bio ? (
                     renderBioWithLinks(user.bio)
                   ) : (
