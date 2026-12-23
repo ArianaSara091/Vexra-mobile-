@@ -340,17 +340,6 @@ export function MessagesPage({
               <button type="button" onClick={() => setAddOpen(true)} className="flex-1 min-w-0 h-11 rounded-[14px] bg-[#24192d] border border-white/[0.06] text-white text-sm font-semibold flex items-center justify-center gap-2"><UserPlus className="h-4 w-4" /><span className="truncate">Add Friends</span></button>
               <button type="button" onClick={() => setAddOpen(true)} aria-label="New message" className="h-11 w-11 shrink-0 rounded-[14px] bg-[#ff2e98] text-white flex items-center justify-center"><Plus className="h-6 w-6" /></button>
             </div>
-            {filteredConversations.length > 0 && (
-              <div className="mb-4 flex gap-3 overflow-x-auto no-scrollbar">
-                {filteredConversations.slice(0, 2).map((conv) => (
-                  <button key={conv.id} type="button" onClick={() => { setSelectedConvId(conv.id); setMobileChatOpen(true); }} className="relative min-w-[210px] max-w-[72%] h-[112px] rounded-[22px] bg-[#281d32] border border-white/[0.06] p-4 flex items-center gap-3 text-left">
-                    <Avatar name={conv.participant.displayName} src={conv.participant.avatarUrl} size="lg" status={conv.participant.status} />
-                    <div className="min-w-0"><div className="text-sm font-semibold text-white truncate">{conv.participant.displayName}</div><div className="text-xs text-white/55 truncate mt-1">{conv.lastMessage || 'Start a conversation'}</div></div>
-                    <span className="absolute top-3 right-3 text-emerald-400 text-xs">●</span>
-                  </button>
-                ))}
-              </div>
-            )}
             <div className="divide-y divide-white/[0.06]">
             {filteredConversations.length === 0 ? (
               <EmptyState
@@ -359,7 +348,7 @@ export function MessagesPage({
                 description="Start a private chat with anyone on your friends list."
               />
             ) : (
-              filteredConversations.slice(2).map((conv) => {
+              filteredConversations.map((conv) => {
                 const active = activeConversation?.id === conv.id;
                 return (
                   <button
@@ -387,7 +376,7 @@ export function MessagesPage({
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2 mt-0.5">
-                        <p className="text-[13px] text-white/55 truncate">{conv.lastMessage}</p>
+                        <p className="text-[13px] text-white/55 truncate">{conv.lastMessage || 'Start a conversation'}</p>
                         {conv.unreadCount > 0 && (
                           <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--accent)] text-white text-[10px] font-semibold flex items-center justify-center shrink-0 tabular-nums">
                             {conv.unreadCount}
