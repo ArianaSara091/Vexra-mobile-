@@ -15,7 +15,7 @@ on:
       - "capacitor.config.json"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-unsigned-ipa:
@@ -66,10 +66,13 @@ jobs:
           cp -R "$APP_PATH" Payload/App.app
           ditto -c -k --sequesterRsrc --keepParent Payload VEXRA-unsigned.ipa
 
-      - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: VEXRA-unsigned-IPA
-          path: VEXRA-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 14
+      - name: Publish direct IPA download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="unsigned-build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" VEXRA-unsigned.ipa \\
+            --repo "$GITHUB_REPOSITORY" \\
+            --title "VEXRA iOS unsigned build #${GITHUB_RUN_NUMBER}" \\
+            --notes "Unsigned iOS IPA build. This file is not signed and cannot be installed until signed with a valid iOS signing certificate." \\
+            --prerelease
