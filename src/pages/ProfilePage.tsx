@@ -362,7 +362,7 @@ export function ProfilePage({
           <button
             type="button"
             onClick={() => setSheetView('edit-main')}
-            className="mt-4 w-full min-h-[46px] rounded-full active:scale-[0.99] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer" style={{ backgroundColor: accent, boxShadow: `0 8px 24px ${accent}33` }}
+            className="mt-4 w-full min-h-[46px] rounded-full border active:scale-[0.99] text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer" style={{ backgroundColor: "#171720", borderColor: `${accent}99`, color: accent, boxShadow: `0 8px 24px ${accent}22` }}
           >
             <Pencil className="h-4 w-4" />
             <span>Edit Profile</span>
