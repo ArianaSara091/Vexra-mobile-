@@ -247,7 +247,7 @@ export function ProfilePage({
               <div
                 className="rounded-full"
                 style={
-                  decorationOpt.id !== 'none'
+                  decorationOpt.id !== 'none' && !user.avatarUrl
                     ? {
                         background: decorationOpt.ringCss,
                         padding: 3,
