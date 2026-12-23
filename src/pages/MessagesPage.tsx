@@ -320,7 +320,7 @@ export function MessagesPage({
             </button>
           </div>
 
-          <div className={`${searchOpen ? 'flex' : 'hidden'} items-center gap-2 rounded-[14px] bg-[#24192d] border border-white/[0.08] px-3 py-2.5">
+          <div className={`${searchOpen ? 'flex' : 'hidden'} items-center gap-2 rounded-[14px] bg-[#24192d] border border-white/[0.08] px-3 py-2.5`}>
             <Search className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
             <input
               type="text"
