@@ -83,7 +83,8 @@ export function Avatar({ name, src, size = 'md', status, ringColor, className = 
             decoding="async"
             onLoad={() => setFailed(false)}
             onError={() => setFailed(true)}
-            className="h-full w-full object-cover object-center"
+            className="block h-full w-full aspect-square object-cover object-center"
+            style={{ objectPosition: '50% 50%' }}
           />
         ) : (
           <span>{getInitials(name)}</span>
