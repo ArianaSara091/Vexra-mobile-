@@ -917,6 +917,67 @@ export function DiscordProfileSheet({
                   <div className="space-y-4">
                     {/* FORM FIELDS GROUP */}
                     <div className="px-4 space-y-4">
+                      {/* Profile photo and banner controls */}
+                      <div className="rounded-2xl bg-[#111116] border border-white/[0.06] p-4 space-y-3">
+                        <div>
+                          <div className="text-sm font-semibold text-white">Profile Images</div>
+                          <p className="text-[11px] text-white/50 mt-0.5">
+                            Update your profile picture and banner.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setImageSheetKind('avatar')}
+                            aria-label="Change profile picture"
+                            className="min-w-0 rounded-xl bg-[#09090d] border border-white/10 p-3 flex flex-col items-center justify-center gap-2 hover:bg-white/[0.04] transition-colors cursor-pointer"
+                          >
+                            <div className="h-16 w-16 rounded-full overflow-hidden border-2 border-white/15 bg-[#1a1a23] flex items-center justify-center">
+                              {(activeTab === 'server' ? srvAvatarUrl || avatarUrl : avatarUrl) ? (
+                                <img
+                                  src={activeTab === 'server' ? srvAvatarUrl || avatarUrl : avatarUrl}
+                                  alt="Profile picture preview"
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <Avatar
+                                  name={activeTab === 'server' ? srvNickname || currentUser.displayName : displayName || currentUser.displayName}
+                                  size="lg"
+                                />
+                              )}
+                            </div>
+                            <span className="text-xs font-semibold text-white">Change Photo</span>
+                            <span className="text-[10px] text-white/45">PNG, JPG, GIF, WebP</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setImageSheetKind('banner')}
+                            aria-label="Change profile banner"
+                            className="min-w-0 rounded-xl bg-[#09090d] border border-white/10 p-3 flex flex-col items-center justify-center gap-2 hover:bg-white/[0.04] transition-colors cursor-pointer"
+                          >
+                            <div className="h-16 w-full rounded-lg overflow-hidden border border-white/10 bg-[#171720]">
+                              {(activeTab === 'server' ? srvBannerUrl || bannerUrl : bannerUrl) ? (
+                                <img
+                                  src={activeTab === 'server' ? srvBannerUrl || bannerUrl : bannerUrl}
+                                  alt="Profile banner preview"
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div
+                                  className="h-full w-full"
+                                  style={{
+                                    background: `radial-gradient(circle at 20% 20%, ${themeAccent}66, transparent 65%), linear-gradient(135deg, ${themePrimary}, #050507)`,
+                                  }}
+                                />
+                              )}
+                            </div>
+                            <span className="text-xs font-semibold text-white">Change Banner</span>
+                            <span className="text-[10px] text-white/45">Wide image recommended</span>
+                          </button>
+                        </div>
+                      </div>
+
                       {/* Card 1: Identity fields */}
                       <div className="rounded-2xl bg-[#111116] border border-white/[0.06] p-4 space-y-4">
                         {/* Display Name / Server Nickname */}
