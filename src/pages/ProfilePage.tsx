@@ -169,7 +169,7 @@ export function ProfilePage({
   return (
     <div
       className="relative h-full overflow-y-auto vexra-scroll text-white"
-      style={{ background: pageBg }}
+      style={{ background: "var(--bg-canvas)" }}
     >
       {/* Optional Profile Effect overlay */}
       {effectOverlayStyle && (
