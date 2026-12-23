@@ -3,10 +3,7 @@ import {
   ArrowLeft,
   Check,
   Mail,
-  Hash,
   Plus,
-  Home,
-  ShoppingBag,
   Menu,
   MessageCircle,
   Search,
@@ -242,7 +239,7 @@ export function MessagesPage({
   const incomingCount = requests.filter((r) => r.direction === 'incoming').length;
 
   return (
-    <div className="h-full min-h-0 flex bg-[#100817] overflow-hidden vexra-page messages-aurora">
+    <div className="relative h-full min-h-0 flex bg-[#100817] overflow-hidden vexra-page messages-aurora">
       {/* Discord-style server rail */}
       <aside className="messages-server-rail shrink-0 w-[66px] sm:w-[76px] lg:w-[84px] flex flex-col items-center pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+12px)] gap-3 border-r border-white/[0.07] bg-[#0b0611]">
         <button type="button" onClick={() => onOpenServer('')} aria-label="Home" className="h-11 w-11 rounded-[15px] bg-[#ff2e98] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(255,46,152,.22)]">
@@ -270,7 +267,7 @@ export function MessagesPage({
       <section
         className={`${
           mobileChatOpen ? 'hidden lg:flex' : 'flex'
-        } w-full lg:w-[330px] shrink-0 flex-col bg-[#160d20] border-r border-white/[0.07]`}
+        } flex-1 min-w-0 lg:flex-none lg:w-[330px] shrink-0 flex-col bg-[#160d20] border-r border-white/[0.07]`}
       >
         <header className="px-4 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-4 border-b border-white/[0.07] space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -291,7 +288,7 @@ export function MessagesPage({
               type="button"
               onClick={() => setAddOpen(true)}
               aria-label="Add friend"
-              className="min-h-[42px] px-4 rounded-[14px] bg-[#ff2e98] text-white text-sm font-semibold flex items-center gap-2 hover:brightness-110 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden lg:flex min-h-[42px] px-4 rounded-[14px] bg-[#ff2e98] text-white text-sm font-semibold items-center gap-2 hover:brightness-110 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <UserPlus className="h-3.5 w-3.5" />
               <span>Add Friends</span>
@@ -521,6 +518,17 @@ export function MessagesPage({
           </div>
         )}
       </section>
+
+      {!mobileChatOpen && mode === 'messages' && (
+        <button type="button" onClick={onOpenProfile} className="absolute z-20 left-[74px] sm:left-[86px] lg:left-[94px] right-3 bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] h-[68px] rounded-[22px] border border-white/10 bg-gradient-to-r from-[#21172d] via-[#252b43] to-[#a7c7df] shadow-[0_12px_36px_rgba(0,0,0,.32)] flex items-center gap-3 px-3 text-left overflow-hidden">
+          <Avatar name={user.displayName} src={user.avatarUrl} size="lg" status={user.status} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2"><span className="text-[15px] font-bold italic text-white truncate">{user.displayName}</span><span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white/90">{user.isPremium ? 'PLUS' : 'VEXRA'}</span></div>
+            <div className="mt-1 text-xs text-white/65 truncate">{user.statusEmoji ? `${user.statusEmoji} ` : ''}{user.customStatus || 'Set a custom status'}</div>
+          </div>
+          <span className="shrink-0 rounded-full bg-black/20 px-3 py-2 text-[11px] text-white/80">{getStatusLabel(user.status)}</span>
+        </button>
+      )}
 
       {/* Right pane: Private Chat Thread */}
       <section className={`${mobileChatOpen ? 'flex' : 'hidden lg:flex'} flex-1 min-w-0 flex-col bg-[#100817]`}>
