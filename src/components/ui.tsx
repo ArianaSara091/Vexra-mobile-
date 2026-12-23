@@ -76,9 +76,12 @@ export function Avatar({ name, src, size = 'md', status, ringColor, className = 
       >
         {showImage ? (
           <img
+            key={src}
             src={src}
             alt={name}
             referrerPolicy="no-referrer"
+            decoding="async"
+            onLoad={() => setFailed(false)}
             onError={() => setFailed(true)}
             className="h-full w-full object-cover object-center"
           />
