@@ -1,3 +1,4 @@
+import { Bell, Music2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { DashboardPayload, NavPage, UserProfile } from './types';
 import { api, getAuthToken, initializeAuthToken, setAuthToken } from './lib/api';
@@ -208,7 +209,6 @@ export default function App() {
             onNotify={notify}
             onOpenDrawer={() => setDrawerOpen(true)}
             onUnreadChange={setUnreadMessages}
-            onOpenProfile={() => handleNavigate('profile')}
           />
         )}
 
@@ -271,26 +271,42 @@ export default function App() {
         )}
       </main>
 
-      {activePage !== 'messages' && (
-        <button
-          type="button"
-          onClick={() => handleNavigate('profile')}
-          aria-label="Open your profile"
-          className="fixed z-30 left-[76px] sm:left-[88px] md:left-[100px] right-3 bottom-[calc(14px+env(safe-area-inset-bottom,0px))] h-[76px] rounded-[26px] border border-white/[0.14] bg-gradient-to-r from-[#1b1425] via-[#273149] to-[#8ea9c2] shadow-[0_10px_30px_rgba(0,0,0,.28)] backdrop-blur-xl flex items-center gap-3 px-3.5 text-left overflow-hidden"
-        >
-          <Avatar name={user.displayName} src={user.avatarUrl} size="lg" status={user.status} />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="text-[15px] font-bold italic text-white truncate">{user.displayName}</span>
-              <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white/90">{user.isPremium ? 'PLUS' : 'VEXRA'}</span>
+      {activePage !== 'profile' && (
+        <div className="vexra-profile-dock fixed z-40 left-4 right-4 lg:left-[100px] lg:right-6 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] h-[58px] rounded-[19px] border border-white/[0.10] bg-gradient-to-r from-[#201827]/[0.98] via-[#282638]/[0.98] to-[#39485c]/[0.98] shadow-[0_8px_28px_rgba(0,0,0,.40)] backdrop-blur-2xl flex items-center gap-2 pl-1.5 pr-2 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => handleNavigate('profile')}
+            aria-label="Open your profile"
+            className="flex min-w-0 flex-1 h-full items-center gap-2.5 text-left"
+          >
+            <Avatar name={user.displayName} src={user.avatarUrl} size="md" status={user.status} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[14px] font-bold italic text-white truncate">{user.displayName}</span>
+                <span className="shrink-0 rounded-md bg-white/[0.13] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-white/85">
+                  {user.isPremium ? (user.premiumTier === 'pro' ? 'PRO' : 'PLUS') : 'VEXRA'}
+                </span>
+              </div>
+              <div className="mt-0.5 flex items-center gap-1.5 min-w-0 text-[11px] leading-4 text-white/65">
+                <Music2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                <span className="truncate">{user.statusEmoji ? `${user.statusEmoji} ` : ''}{user.customStatus || (user.status === 'dnd' ? 'Do not disturb' : user.status === 'idle' ? 'Idle' : user.status === 'online' ? 'Online' : 'Offline')}</span>
+              </div>
             </div>
-            <div className="mt-1 text-xs text-white/65 truncate">{user.statusEmoji ? `${user.statusEmoji} ` : ''}{user.customStatus || 'Set a custom status'}</div>
-          </div>
-          <div className="shrink-0 flex items-center gap-2">
-            {unreadNotifications > 0 && <span className="h-5 min-w-5 rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white flex items-center justify-center">{unreadNotifications}</span>}
-            <span className="rounded-full bg-black/20 px-3 py-2 text-[11px] text-white/80">{user.status.toUpperCase()}</span>
-          </div>
-        </button>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavigate('notifications')}
+            aria-label={unreadNotifications > 0 ? `Notifications, ${unreadNotifications} unread` : 'Notifications'}
+            className="relative h-10 w-11 shrink-0 rounded-[14px] bg-black/[0.18] text-white/90 flex items-center justify-center hover:bg-black/25 transition-colors"
+          >
+            <Bell className="h-5 w-5" />
+            {unreadNotifications > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#f04452] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#282638]">
+                {unreadNotifications > 99 ? '99+' : unreadNotifications}
+              </span>
+            )}
+          </button>
+        </div>
       )}
 
       <GlobalAppDrawer

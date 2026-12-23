@@ -36,7 +36,6 @@ export function MessagesPage({
   onNotify,
   onOpenDrawer,
   onUnreadChange,
-  onOpenProfile,
 }: {
   user: UserProfile;
   initialMode?: 'messages' | 'friends';
@@ -44,7 +43,6 @@ export function MessagesPage({
   onNotify: (msg: string, tone?: 'success' | 'error' | 'info') => void;
   onOpenDrawer: () => void;
   onUnreadChange?: (count: number) => void;
-  onOpenProfile: () => void;
 }) {
   const [mode, setMode] = useState<'messages' | 'friends'>(initialMode);
   const [conversations, setConversations] = useState<ConversationPreview[]>([]);
@@ -479,17 +477,6 @@ export function MessagesPage({
           </div>
         )}
       </section>
-
-      {!mobileChatOpen && mode === 'messages' && (
-        <button type="button" onClick={onOpenProfile} className="absolute z-20 left-3 right-3 bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] h-[68px] rounded-[22px] border border-white/10 bg-gradient-to-r from-[#21172d] via-[#252b43] to-[#a7c7df] shadow-[0_12px_36px_rgba(0,0,0,.32)] flex items-center gap-3 px-3 text-left overflow-hidden">
-          <Avatar name={user.displayName} src={user.avatarUrl} size="lg" status={user.status} />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2"><span className="text-[15px] font-bold italic text-white truncate">{user.displayName}</span><span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white/90">{user.isPremium ? 'PLUS' : 'VEXRA'}</span></div>
-            <div className="mt-1 text-xs text-white/65 truncate">{user.statusEmoji ? `${user.statusEmoji} ` : ''}{user.customStatus || 'Set a custom status'}</div>
-          </div>
-          <span className="shrink-0 rounded-full bg-black/20 px-3 py-2 text-[11px] text-white/80">{getStatusLabel(user.status)}</span>
-        </button>
-      )}
 
       {/* Right pane: Private Chat Thread */}
       <section className={`${mobileChatOpen ? 'flex' : 'hidden lg:flex'} flex-1 min-w-0 flex-col bg-[#100817]`}>

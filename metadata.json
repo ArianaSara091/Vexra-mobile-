@@ -1,6 +1,0 @@
-{
-  "name": "VEXRA",
-  "description": "A mobile-first social communication platform featuring communities, direct messages, friends, profile customization, VEXRA Tokens, and settings.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

@@ -49,7 +49,7 @@ export function DesktopNavRail({
   }, []);
 
   return (
-    <aside className="flex flex-col items-center w-[64px] sm:w-[76px] md:w-[84px] shrink-0 bg-[#0b0511] border-r border-white/[0.07] pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+12px)] gap-3 select-none z-30">
+    <aside className="flex flex-col items-center w-[64px] sm:w-[76px] md:w-[84px] shrink-0 bg-[#0b0511] border-r border-white/[0.07] pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(82px+env(safe-area-inset-bottom,0px))] gap-3 select-none z-30">
       <button
         type="button"
         onClick={() => onNavigate('messages')}
