@@ -48,7 +48,7 @@ export function AppUpdatesView() {
 
       try {
         const current = await CapacitorUpdater.current();
-        if (!cancelled && current?.version) setCurrentVersion(current.version);
+        if (!cancelled && current?.bundle?.version) setCurrentVersion(current.bundle.version);
       } catch {
         if (!cancelled) setCurrentVersion('Unknown');
       }
@@ -98,7 +98,7 @@ export function AppUpdatesView() {
 
     try {
       const current = await CapacitorUpdater.current();
-      if (current?.version) setCurrentVersion(current.version);
+      if (current?.bundle?.version) setCurrentVersion(current.bundle.version);
 
       const latest = await CapacitorUpdater.getLatest() as LatestBundle;
       if (latest.kind === 'blocked' || latest.breaking) {
@@ -115,7 +115,7 @@ export function AppUpdatesView() {
       }
 
       if (!latest.url || !latest.version) {
-        if (latest.version && latest.version === current?.version) {
+        if (latest.version && latest.version === current?.bundle?.version) {
           setState('current');
           setMessage('You already have the latest version of VEXRA.');
           return;
