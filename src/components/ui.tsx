@@ -94,12 +94,32 @@ export function Avatar({ name, src, size = 'md', status, ringColor, className = 
         <span
           title={getStatusLabel(status)}
           aria-label={getStatusLabel(status)}
-          className={`absolute rounded-full ${dims.dot}`}
+          role="img"
+          className={`absolute rounded-full ${dims.dot} flex items-center justify-center overflow-hidden`}
           style={{
-            backgroundColor: getStatusColor(status),
+            backgroundColor: '#111111',
             borderColor: 'var(--bg-surface)',
+            borderStyle: 'solid',
           }}
-        />
+        >
+          {status === 'dnd' ? (
+            <span className="block w-[58%] h-[3px] rounded-full bg-[#111111]" style={{ backgroundColor: '#111111', boxShadow: '0 0 0 1px #111111' }}>
+              <span className="sr-only">Do not disturb</span>
+            </span>
+          ) : status === 'idle' ? (
+            <span className="relative block w-[58%] h-[58%] rounded-full bg-[#F0B232]">
+              <span className="absolute -top-[2px] -right-[3px] w-[65%] h-[65%] rounded-full bg-[#111111]" />
+            </span>
+          ) : (
+            <span
+              className="block w-[58%] h-[58%] rounded-full"
+              style={{ backgroundColor: getStatusColor(status) }}
+            />
+          )}
+          {status === 'dnd' && (
+            <span className="absolute left-[22%] right-[22%] h-[3px] rounded-full bg-[#E85B63]" />
+          )}
+        </span>
       )}
     </div>
   );
