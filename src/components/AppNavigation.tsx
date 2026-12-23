@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Home,
   Hash,
   MessageCircle,
   Users,
@@ -115,107 +114,6 @@ export function DesktopNavRail({
         <Avatar name={user.displayName} src={user.avatarUrl} size="md" status={user.status} />
       </button>
     </aside>
-  );
-}
-
-export function MobileBottomNav({
-  activePage,
-  onNavigate,
-  unreadMessages,
-  unreadNotifications,
-  user,
-}: {
-  activePage: NavPage;
-  onNavigate: (page: NavPage) => void;
-  unreadMessages: number;
-  unreadNotifications: number;
-  user: UserProfile;
-}) {
-  const isMessagesCluster = activePage === 'messages' || activePage === 'friends';
-  const isProfileCluster =
-    activePage === 'profile' ||
-    activePage === 'settings' ||
-    activePage === 'notifications' ||
-    activePage === 'admin';
-
-  const tabs: Array<{
-    id: NavPage;
-    label: string;
-    active: boolean;
-    icon: React.ComponentType<{ className?: string }>;
-    badge?: number;
-    isAvatar?: boolean;
-  }> = [
-    { id: 'dashboard', label: 'Home', active: activePage === 'dashboard', icon: Home },
-    { id: 'community', label: 'Servers', active: activePage === 'community', icon: Hash },
-    {
-      id: 'messages',
-      label: 'Messages',
-      active: isMessagesCluster,
-      icon: MessageCircle,
-      badge: unreadMessages,
-    },
-    { id: 'shop', label: 'Shop', active: activePage === 'shop', icon: ShoppingBag },
-    {
-      id: 'profile',
-      label: 'You',
-      active: isProfileCluster,
-      icon: User,
-      badge: unreadNotifications,
-      isAvatar: true,
-    },
-  ];
-
-  return (
-    <nav
-      aria-label="Mobile navigation"
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-glass)] backdrop-blur-2xl border-t border-[var(--border-subtle)] pb-safe shadow-[0_-12px_36px_rgba(0,0,0,0.22)]"
-    >
-      <div className="grid grid-cols-5 h-[4.5rem] items-center px-1">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => onNavigate(tab.id)}
-              aria-current={tab.active ? 'page' : undefined}
-              className="relative flex flex-col items-center justify-center min-h-[48px] gap-1 transition-colors cursor-pointer"
-            >
-              <div className={`relative flex items-center justify-center h-10 w-10 rounded-xl transition-all ${!tab.isAvatar && tab.active ? "bg-[var(--accent)] shadow-[0_8px_22px_rgba(255,50,152,0.28)]" : ""}`}>
-                {tab.isAvatar ? (
-                  <div
-                    className={`rounded-full p-[1.5px] transition-all ${
-                      tab.active ? 'ring-2 ring-[var(--accent)]' : ''
-                    }`}
-                  >
-                    <Avatar name={user.displayName} src={user.avatarUrl} size="xs" />
-                  </div>
-                ) : (
-                  <Icon
-                    className={`h-[21px] w-[21px] transition-colors ${
-                      tab.active ? 'text-white' : 'text-[var(--text-muted)]'
-                    }`}
-                  />
-                )}
-                {tab.badge && tab.badge > 0 ? (
-                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
-                    {tab.badge > 99 ? '99+' : tab.badge}
-                  </span>
-                ) : null}
-              </div>
-              <span
-                className={`text-[10px] font-medium tracking-tight leading-none whitespace-nowrap ${
-                  tab.active ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
-                }`}
-              >
-                {tab.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </nav>
   );
 }
 
