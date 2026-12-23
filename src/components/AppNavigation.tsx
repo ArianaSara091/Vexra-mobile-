@@ -114,7 +114,7 @@ export function DesktopNavRail({
           aria-label="Open profile"
           className="rounded-full p-0.5 hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
         >
-          <Avatar name={user.displayName} src={user.avatarUrl} size="sm" status={user.status} />
+          <Avatar name={user.displayName} src={user.avatarUrl} size="sm" />
         </button>
       </div>
     </aside>
@@ -304,7 +304,7 @@ export function GlobalAppDrawer({
           onClick={() => handleSelect('profile')}
           className="mx-3 mt-3 p-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-3 text-left hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
         >
-          <Avatar name={user.displayName} src={user.avatarUrl} size="md" status={user.status} />
+          <Avatar name={user.displayName} src={user.avatarUrl} size="md" />
           <div className="min-w-0 flex-1">
             <div className="text-sm font-semibold text-[var(--text-primary)] truncate">{user.displayName}</div>
             <div className="text-xs text-[var(--text-muted)] truncate">
