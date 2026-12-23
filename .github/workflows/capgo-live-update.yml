@@ -13,6 +13,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "capacitor.config.*"
+      - ".github/workflows/capgo-live-update.yml"
 
 permissions:
   contents: read
