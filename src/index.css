@@ -116,8 +116,24 @@ html.theme-light {
   padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* Keep the native app shell at a stable viewport height while the iOS keyboard opens.
+   100dvh follows the keyboard's visual viewport and was resizing every page. */
 .h-dvh-app {
-  height: 100dvh;
+  height: 100vh;
+  height: 100svh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#root {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@supports (height: 100dvh) {
+  .h-dvh-app {
+    height: 100svh;
+  }
 }
 
 .tabular-nums {
