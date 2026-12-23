@@ -241,8 +241,8 @@ export function ProfilePage({
               type="button"
               onClick={() => setSheetView('edit-main')}
               aria-label="Open profile editor"
-              className="relative shrink-0 rounded-full p-1 cursor-pointer"
-              style={{ backgroundColor: primary }}
+              className={`relative shrink-0 rounded-full ${user.avatarUrl ? 'p-0' : 'p-1'} cursor-pointer`}
+              style={{ backgroundColor: user.avatarUrl ? 'transparent' : primary }}
             >
               <div
                 className="rounded-full"
