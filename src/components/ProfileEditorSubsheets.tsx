@@ -285,23 +285,59 @@ async function readImageFileAsDataUrl(file: File, maxDimension: number): Promise
   return await new Promise<string>((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
-      // Avatars are square-cropped at the source so iOS WebView and every
-      // profile surface render the same centered image. Banners keep their
-      // original aspect ratio.
       const isAvatar = maxDimension === 512;
       const sourceWidth = img.naturalWidth || img.width || 1;
       const sourceHeight = img.naturalHeight || img.height || 1;
-      // Keep avatar uploads centered without an extra zoom that can cut off
-      // subjects near the edge of portrait or landscape source images.
-      const side = Math.min(sourceWidth, sourceHeight);
-      const sx = isAvatar ? Math.round((sourceWidth - side) / 2) : 0;
-      const sy = isAvatar ? Math.round((sourceHeight - side) / 2) : 0;
-      const cropWidth = isAvatar ? side : sourceWidth;
-      const cropHeight = isAvatar ? side : sourceHeight;
-      const scale = Math.min(1, maxDimension / Math.max(cropWidth, cropHeight));
-      const w = Math.max(1, Math.round(cropWidth * scale));
-      const h = Math.max(1, Math.round(cropHeight * scale));
       const canvas = document.createElement('canvas');
+
+      if (isAvatar) {
+        // Keep the entire gallery photo visible in the avatar. A blurred,
+        // cover-sized copy fills the square behind it, while the original
+        // image is fitted and centered without cutting off its edges.
+        const size = 512;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawDataUrl);
+          return;
+        }
+
+        ctx.fillStyle = '#14141a';
+        ctx.fillRect(0, 0, size, size);
+
+        const coverScale = Math.max(size / sourceWidth, size / sourceHeight);
+        const coverWidth = sourceWidth * coverScale;
+        const coverHeight = sourceHeight * coverScale;
+        ctx.save();
+        ctx.filter = 'blur(22px) brightness(0.62)';
+        ctx.drawImage(
+          img,
+          (size - coverWidth) / 2,
+          (size - coverHeight) / 2,
+          coverWidth,
+          coverHeight
+        );
+        ctx.restore();
+
+        const fitScale = Math.min((size - 28) / sourceWidth, (size - 28) / sourceHeight);
+        const fitWidth = sourceWidth * fitScale;
+        const fitHeight = sourceHeight * fitScale;
+        ctx.drawImage(
+          img,
+          (size - fitWidth) / 2,
+          (size - fitHeight) / 2,
+          fitWidth,
+          fitHeight
+        );
+        resolve(canvas.toDataURL('image/jpeg', 0.9));
+        return;
+      }
+
+      // Banners keep their original aspect ratio and are only resized.
+      const scale = Math.min(1, maxDimension / Math.max(sourceWidth, sourceHeight));
+      const w = Math.max(1, Math.round(sourceWidth * scale));
+      const h = Math.max(1, Math.round(sourceHeight * scale));
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext('2d');
@@ -309,9 +345,8 @@ async function readImageFileAsDataUrl(file: File, maxDimension: number): Promise
         resolve(rawDataUrl);
         return;
       }
-      ctx.drawImage(img, sx, sy, cropWidth, cropHeight, 0, 0, w, h);
-      const out = canvas.toDataURL('image/jpeg', 0.86);
-      resolve(out);
+      ctx.drawImage(img, 0, 0, sourceWidth, sourceHeight, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', 0.86));
     };
     img.onerror = () => reject(new Error('Could not process selected image.'));
     img.src = rawDataUrl;
