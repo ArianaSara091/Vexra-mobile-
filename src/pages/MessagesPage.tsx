@@ -228,7 +228,7 @@ export function MessagesPage({
   const incomingCount = requests.filter((r) => r.direction === 'incoming').length;
 
   return (
-    <div className="h-full flex bg-[var(--bg-canvas)] overflow-hidden pb-16 lg:pb-0">
+    <div className="h-full min-h-0 flex bg-[var(--bg-canvas)] overflow-hidden pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0">
       {/* Left pane: Conversation list / Friends */}
       <section
         className={`${
@@ -497,7 +497,23 @@ export function MessagesPage({
               </div>
             </header>
 
-            <div className="flex-1 overflow-y-auto vexra-scroll px-3 sm:px-5 py-4 space-y-2.5">
+            <div className="flex-1 min-h-0 overflow-y-auto vexra-scroll px-3 sm:px-5 py-4 space-y-2.5">
+              {messages.length === 0 && (
+                <div className="min-h-full flex flex-col items-center justify-center text-center px-6 pb-6">
+                  <Avatar
+                    name={activeConversation.participant.displayName}
+                    src={activeConversation.participant.avatarUrl}
+                    size="xl"
+                    status={activeConversation.participant.status}
+                  />
+                  <h3 className="mt-4 text-base font-semibold text-[var(--text-primary)]">
+                    {activeConversation.participant.displayName}
+                  </h3>
+                  <p className="mt-1 text-sm text-[var(--text-muted)]">
+                    This is the beginning of your conversation.
+                  </p>
+                </div>
+              )}
               {messages.map((msg) => {
                 const mine = msg.authorId === user.id;
                 return (
