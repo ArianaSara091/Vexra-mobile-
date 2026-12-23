@@ -1,19 +1,13 @@
 name: VEXRA iOS Unsigned IPA
 
 on:
+  # Create an unsigned IPA only when explicitly requested.
+  # Web UI changes already ship through CI + Capgo OTA.
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/unsigned-ipa.yml"
-      - "src/**"
-      - "src/main.tsx"
-      - "public/**"
-      - "package.json"
-      - "package-lock.json"
-      - "capacitor.config.ts"
-      - "capacitor.config.json"
+
+concurrency:
+  group: vexra-ios-unsigned-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
