@@ -260,21 +260,6 @@ export function ProfilePage({
               </div>
             </button>
 
-            {/* Thought-bubble custom status */}
-            <button
-              type="button"
-              onClick={() => setSheetView('edit-status')}
-              className="mb-1.5 flex items-center gap-1.5 text-left group cursor-pointer min-w-0"
-            >
-              <div className="flex flex-col gap-0.5 -mt-2 shrink-0">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#1f1f27] block ml-1" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#1f1f27] block" />
-              </div>
-              <div className="rounded-2xl bg-[#1f1f27]/95 border border-white/[0.08] px-3.5 py-2 text-xs sm:text-sm text-white/92 group-hover:bg-[#2a2a35] transition-colors max-w-[210px] truncate shadow-lg">
-                {user.statusEmoji ? <span className="mr-1.5">{user.statusEmoji}</span> : null}
-                {user.customStatus || getStatusLabel(user.status)}
-              </div>
-            </button>
           </div>
 
           {/* Display Name + Chevron Quick Menu */}
