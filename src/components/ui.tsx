@@ -80,7 +80,7 @@ export function Avatar({ name, src, size = 'md', status, ringColor, className = 
             alt={name}
             referrerPolicy="no-referrer"
             onError={() => setFailed(true)}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover object-center"
           />
         ) : (
           <span>{getInitials(name)}</span>
