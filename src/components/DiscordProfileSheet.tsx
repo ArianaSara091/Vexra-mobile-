@@ -102,15 +102,26 @@ export function DiscordProfileSheet({
 
   useEffect(() => {
     const viewport = window.visualViewport;
+    let settleTimer: number | undefined;
     const updateViewportHeight = () => {
-      setVisualViewportHeight(viewport?.height || window.innerHeight);
+      window.requestAnimationFrame(() => {
+        const height = viewport?.height || window.innerHeight;
+        setVisualViewportHeight(Math.round(height));
+      });
+    };
+    const settleAfterKeyboard = () => {
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(updateViewportHeight, 280);
     };
     updateViewportHeight();
     viewport?.addEventListener('resize', updateViewportHeight);
     window.addEventListener('resize', updateViewportHeight);
+    document.addEventListener('focusout', settleAfterKeyboard);
     return () => {
+      window.clearTimeout(settleTimer);
       viewport?.removeEventListener('resize', updateViewportHeight);
       window.removeEventListener('resize', updateViewportHeight);
+      document.removeEventListener('focusout', settleAfterKeyboard);
     };
   }, []);
 
