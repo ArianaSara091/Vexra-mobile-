@@ -259,6 +259,7 @@ export const api = {
     if (payload.bannerUrl !== undefined && !bannerIsLocal) {
       // The current profile API uses bannerUrl; backgroundUrl remains a read fallback for older responses.
       body.bannerUrl = payload.bannerUrl;
+      body.backgroundUrl = payload.bannerUrl;
     }
     if (payload.accentColor !== undefined) body.accentColor = payload.accentColor;
     if (payload.wishlist !== undefined) localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(payload.wishlist));
