@@ -136,7 +136,7 @@ export function ShopPage({
   };
 
   return (
-    <div className="h-full overflow-y-auto vexra-scroll">
+    <div className="h-full overflow-y-auto vexra-scroll vexra-page">
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 lg:px-8 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-safe bg-[var(--bg-glass)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
         <div className="flex items-center gap-2">
           <button
