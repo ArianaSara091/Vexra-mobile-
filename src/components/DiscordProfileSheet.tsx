@@ -727,17 +727,6 @@ export function DiscordProfileSheet({
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => isSelf && setView('edit-status')}
-                      disabled={!isSelf}
-                      className={`mb-2 flex items-center gap-1.5 text-left ${isSelf ? 'cursor-pointer group' : 'cursor-default'}`}
-                    >
-                      <div className="rounded-2xl bg-[#1a1a22] border border-white/[0.06] px-3.5 py-2 text-xs text-white/90 group-hover:bg-[#23232e] transition-colors max-w-[190px] truncate">
-                        {pvEmoji ? <span className="mr-1">{pvEmoji}</span> : null}
-                        {pvCustomStatus || (isSelf ? 'Add status…' : getStatusLabel(pvStatus))}
-                      </div>
-                    </button>
                   </div>
 
                   {/* Name + Nameplate + Server Tag + Badges */}
