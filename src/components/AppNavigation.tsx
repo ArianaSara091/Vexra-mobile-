@@ -104,15 +104,6 @@ export function DesktopNavRail({
       </button>
 
       <div className="h-px w-9 bg-white/10 shrink-0" />
-      <button
-        type="button"
-        onClick={() => onNavigate('profile')}
-        title={user.displayName}
-        aria-label="Open profile"
-        className="rounded-full p-0.5 ring-1 ring-white/10 hover:ring-[#ff3298]/60 transition-all"
-      >
-        <Avatar name={user.displayName} src={user.avatarUrl} size="md" status={user.status} />
-      </button>
     </aside>
   );
 }
