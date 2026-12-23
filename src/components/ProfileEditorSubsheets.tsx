@@ -291,9 +291,9 @@ async function readImageFileAsDataUrl(file: File, maxDimension: number): Promise
       const canvas = document.createElement('canvas');
 
       if (isAvatar) {
-        // Keep the entire gallery photo visible in the avatar. A blurred,
-        // cover-sized copy fills the square behind it, while the original
-        // image is fitted and centered without cutting off its edges.
+        // Normalize gallery uploads to a true square avatar crop. Avoid the
+        // previous blurred backdrop / inset-photo effect that looked like a
+        // second bubble inside the profile circle.
         const size = 512;
         canvas.width = size;
         canvas.height = size;
@@ -303,34 +303,21 @@ async function readImageFileAsDataUrl(file: File, maxDimension: number): Promise
           return;
         }
 
-        ctx.fillStyle = '#14141a';
-        ctx.fillRect(0, 0, size, size);
-
-        const coverScale = Math.max(size / sourceWidth, size / sourceHeight);
-        const coverWidth = sourceWidth * coverScale;
-        const coverHeight = sourceHeight * coverScale;
-        ctx.save();
-        ctx.filter = 'blur(22px) brightness(0.62)';
+        const cropSize = Math.min(sourceWidth, sourceHeight);
+        const sourceX = (sourceWidth - cropSize) / 2;
+        const sourceY = (sourceHeight - cropSize) / 2;
         ctx.drawImage(
           img,
-          (size - coverWidth) / 2,
-          (size - coverHeight) / 2,
-          coverWidth,
-          coverHeight
+          sourceX,
+          sourceY,
+          cropSize,
+          cropSize,
+          0,
+          0,
+          size,
+          size
         );
-        ctx.restore();
-
-        const fitScale = Math.min((size - 28) / sourceWidth, (size - 28) / sourceHeight);
-        const fitWidth = sourceWidth * fitScale;
-        const fitHeight = sourceHeight * fitScale;
-        ctx.drawImage(
-          img,
-          (size - fitWidth) / 2,
-          (size - fitHeight) / 2,
-          fitWidth,
-          fitHeight
-        );
-        resolve(canvas.toDataURL('image/jpeg', 0.9));
+        resolve(canvas.toDataURL('image/jpeg', 0.92));
         return;
       }
 
