@@ -272,7 +272,7 @@ export default function App() {
       </main>
 
       {activePage !== 'profile' && (
-        <div className="vexra-profile-dock fixed z-40 left-4 right-4 lg:left-[100px] lg:right-6 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] h-[58px] rounded-[19px] border border-white/[0.10] bg-gradient-to-r from-[#201827]/[0.98] via-[#282638]/[0.98] to-[#39485c]/[0.98] shadow-[0_8px_28px_rgba(0,0,0,.40)] backdrop-blur-2xl flex items-center gap-2 pl-1.5 pr-2 overflow-hidden">
+        <div className="vexra-profile-dock fixed z-40 left-4 right-4 lg:left-[100px] lg:right-6 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] h-[60px] rounded-[19px] border border-white/[0.10] bg-gradient-to-r from-[#201827]/[0.98] via-[#282638]/[0.98] to-[#39485c]/[0.98] shadow-[0_8px_28px_rgba(0,0,0,.40)] backdrop-blur-2xl flex items-center gap-2 pl-1.5 pr-2 overflow-hidden">
           <button
             type="button"
             onClick={() => handleNavigate('profile')}
