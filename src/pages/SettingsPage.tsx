@@ -40,7 +40,6 @@ import { formatRelativeTime } from '../lib/format';
 import { Avatar, SwitchRow, VexraLogo } from '../components/ui';
 import { AccountSettingsView } from '../components/AccountSettingsView';
 import { ContentSocialSettingsView } from '../components/ContentSocialSettingsView';
-import { ContentSocialSettingsView } from '../components/ContentSocialSettingsView';
 
 type SettingsSubPage =
   | null
@@ -486,18 +485,6 @@ export function SettingsPage({
     );
   }
 
-  if (activeSubPage === 'content-social') {
-    return (
-      <ContentSocialSettingsView
-        user={user}
-        onUserUpdate={onUserUpdate}
-        onBack={() => setActiveSubPage(null)}
-        onNotify={onNotify}
-        unreadNotifications={unreadNotifications}
-      />
-    );
-  }
-
   return (
     <div className="h-full overflow-y-auto vexra-scroll bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Sticky Header matching Discord iOS Settings */}
@@ -913,7 +900,7 @@ export function SettingsPage({
               <p>Your VEXRA handle <span className="text-[var(--text-primary)] font-semibold">@{user.username}</span> is active. Add links directly to your Bio in Edit Profile.</p>
             )}
             {activeSubPage === 'clips' && (
-              <p>Media sharing and image attachments are enabled inside Community channels and Direct Messages.</p>
+              <p>File and image attachments are not available in the live VEXRA mobile messaging API yet. Text messages and supported channel reactions are available.</p>
             )}
             {activeSubPage === 'web-browser' && (
               <p>External links inside bios and messages open safely in a new browser tab.</p>

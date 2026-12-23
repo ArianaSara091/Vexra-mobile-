@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { SecureStoragePlugin } from 'capacitor-secure-storage-plugin';
 import type {
   AdminOverview,
   ChatMessage,
@@ -18,7 +20,34 @@ import type {
 
 const API_BASE_URL = (import.meta.env.VITE_VEXRA_API_URL || 'https://vexra.wtf').replace(/\/+$/, '');
 
+const AUTH_TOKEN_STORAGE_KEY = 'vexra.mobile.auth-token';
+const LEGACY_AUTH_TOKEN_STORAGE_KEY = AUTH_TOKEN_STORAGE_KEY;
 let authToken: string | null = null;
+
+export async function initializeAuthToken(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) {
+    try { authToken = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY); } catch { authToken = null; }
+    return;
+  }
+
+  try {
+    const stored = await SecureStoragePlugin.get({ key: AUTH_TOKEN_STORAGE_KEY });
+    authToken = stored.value || null;
+  } catch (error) {
+    // Migrate the previous WebView token only when the Keychain item is absent.
+    const message = error instanceof Error ? error.message : String(error);
+    if (!message.includes('Item with given key does not exist')) throw error;
+    let legacyToken: string | null = null;
+    try { legacyToken = localStorage.getItem(LEGACY_AUTH_TOKEN_STORAGE_KEY); } catch { /* storage unavailable */ }
+    if (legacyToken) {
+      await SecureStoragePlugin.set({ key: AUTH_TOKEN_STORAGE_KEY, value: legacyToken });
+      authToken = legacyToken;
+      try { localStorage.removeItem(LEGACY_AUTH_TOKEN_STORAGE_KEY); } catch { /* migration succeeded */ }
+    } else {
+      authToken = null;
+    }
+  }
+}
 const messageCache = new Map<string, ChatMessage>();
 
 const defaultSettings: UserSettings = {
@@ -90,18 +119,31 @@ async function loadMainProfile(): Promise<any> {
 
 async function completeAuthResponse(response: any): Promise<{ token: string; user: UserProfile; stripeConfigured: boolean }> {
   if (!response?.token) throw new ApiError('The VEXRA server did not return a session token.', 502);
-  setAuthToken(response.token);
+  await setAuthToken(response.token);
   try {
     const dashboard = await loadMainProfile();
     return { token: response.token, user: mapVexraUser(dashboard.user || response.user, dashboard.profile, dashboard.entitlements, dashboard.wallet, dashboard.badges), stripeConfigured: false };
   } catch (error) {
-    setAuthToken(null);
+    await setAuthToken(null);
     throw error;
   }
 }
 
-export function setAuthToken(token: string | null): void {
+export async function setAuthToken(token: string | null): Promise<void> {
   authToken = token;
+  if (Capacitor.isNativePlatform()) {
+    if (token) {
+      await SecureStoragePlugin.set({ key: AUTH_TOKEN_STORAGE_KEY, value: token });
+    } else {
+      try { await SecureStoragePlugin.remove({ key: AUTH_TOKEN_STORAGE_KEY }); } catch { /* The in-memory session is still cleared. */ }
+    }
+    try { localStorage.removeItem(LEGACY_AUTH_TOKEN_STORAGE_KEY); } catch { /* ignore legacy cleanup errors */ }
+    return;
+  }
+  try {
+    if (token) localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+    else localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+  } catch { /* Keep the in-memory session if storage is unavailable. */ }
 }
 
 export function getAuthToken(): string | null {
@@ -143,10 +185,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export const api = {
   // Auth
-  demoLogin: () =>
-    request<{ token: string; user: UserProfile; stripeConfigured: boolean }>('/api/auth/demo', {
-      method: 'POST',
-    }),
+  demoLogin: async () => { throw new ApiError('Demo accounts are disabled. Sign in with your VEXRA account.', 403); },
   register: async (payload: { username: string; displayName: string; email: string; password: string }) => {
     const response = await request<any>('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) });
     return completeAuthResponse(response);
@@ -158,7 +197,10 @@ export const api = {
     });
     return completeAuthResponse(response);
   },
-  logout: () => request<{ success: boolean }>('/api/auth/logout', { method: 'POST' }),
+  logout: async () => {
+    try { return await request<{ success: boolean }>('/api/auth/logout', { method: 'POST' }); }
+    finally { await setAuthToken(null); messageCache.clear(); }
+  },
   me: async () => {
     const response = await request<any>('/api/auth/me');
     const dashboard = await loadMainProfile();
@@ -170,7 +212,7 @@ export const api = {
     const [response, friendsData, serversData, conversationsData] = await Promise.all([
       loadMainProfile(), api.getFriends(), api.getServers(), api.getConversations(),
     ]);
-    const friendsOnline = friendsData.friends.filter(friend => friend.status === 'online').length;
+    const friendsOnline = friendsData.friends.filter((friend: PublicUser) => friend.status === 'online').length;
     const user = mapVexraUser(response.user, response.profile, response.entitlements, response.wallet, response.badges);
     user.friendsCount = friendsData.friends.length;
     user.serversCount = serversData.servers.length;
@@ -200,8 +242,8 @@ export const api = {
     const current = await loadMainProfile();
     return { user: mapVexraUser(response.user, current.profile, current.entitlements, current.wallet, current.badges) };
   },
-  updateServerProfile: async (_serverId: string, _payload: Partial<ServerProfileOverride>) => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
-  resetServerProfile: async (_serverId: string) => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
+  updateServerProfile: async (_serverId: string, _payload: Partial<ServerProfileOverride>): Promise<{ user: UserProfile }> => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
+  resetServerProfile: async (_serverId: string): Promise<{ user: UserProfile }> => { throw new ApiError('Per-community profile overrides are not available in the live VEXRA API.', 501); },
   updateSettings: async (payload: Partial<UserSettings>) => {
     const next = { ...readLocalSettings(), ...payload };
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
@@ -217,16 +259,16 @@ export const api = {
     const current = await loadMainProfile();
     return { user: mapVexraUser(data.user, current.profile, current.entitlements, current.wallet, current.badges) };
   },
-  updatePhone: async (_phone: string) => { throw new ApiError('Phone number updates are not supported by the live VEXRA API.', 501); },
+  updatePhone: async (_phone: string): Promise<{ user: UserProfile }> => { throw new ApiError('Phone number updates are not supported by the live VEXRA API.', 501); },
   changePassword: async (payload: { currentPassword?: string; newPassword: string }) => {
     if (!payload.currentPassword) throw new ApiError('Enter your current password.', 400);
     await request<any>('/api/auth/change-password', { method: 'POST', body: JSON.stringify(payload) });
     return { ok: true, user: (await api.me()).user };
   },
-  updateAccountSecurity: async (_payload: { smsBackupEnabled?: boolean; twoFactorEnabled?: boolean }) => { throw new ApiError('Two-factor and SMS backup settings are not exposed by the live VEXRA API yet.', 501); },
-  addSecurityKey: async (_label: string) => { throw new ApiError('Security keys are not supported by the live VEXRA API yet.', 501); },
-  removeSecurityKey: async (_keyId: string) => { throw new ApiError('Security keys are not supported by the live VEXRA API yet.', 501); },
-  generateBackupCodes: async () => { throw new ApiError('Backup codes are not supported by the live VEXRA API yet.', 501); },
+  updateAccountSecurity: async (_payload: { smsBackupEnabled?: boolean; twoFactorEnabled?: boolean }): Promise<{ user: UserProfile }> => { throw new ApiError('Two-factor and SMS backup settings are not exposed by the live VEXRA API yet.', 501); },
+  addSecurityKey: async (_label: string): Promise<{ user: UserProfile }> => { throw new ApiError('Security keys are not supported by the live VEXRA API yet.', 501); },
+  removeSecurityKey: async (_keyId: string): Promise<{ user: UserProfile }> => { throw new ApiError('Security keys are not supported by the live VEXRA API yet.', 501); },
+  generateBackupCodes: async (): Promise<{ user: UserProfile; codes: string[] }> => { throw new ApiError('Backup codes are not supported by the live VEXRA API yet.', 501); },
   disableAccount: async () => { throw new ApiError('Account deactivation is not exposed by the live VEXRA API yet.', 501); },
   deleteAccount: async () => { throw new ApiError('Account deletion requires a password confirmation in VEXRA. Use the website account settings.', 501); },
   getRestrictedAccounts: async () => {
@@ -257,19 +299,36 @@ export const api = {
     const data = await request<any>('/api/community/servers', { method: 'POST', body: JSON.stringify(payload) });
     const s = data.server;
     const ch = data.channels?.[0];
-    return { server: { id: s.id, name: s.name, acronym: s.name.slice(0, 2).toUpperCase(), description: s.description, category: 'community', accentColor: payload.accentColor || '#8b5cf6', memberCount: 1, onlineCount: 1, inviteCode: '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: ch ? [{ id: ch.id, serverId: s.id, category: 'general', name: ch.name, type: 'text', topic: '', unreadCount: 0 }] : [], roles: [] } };
+    const inviteResult = await request<any>('/api/community/servers/' + encodeURIComponent(s.id) + '/invites', { method: 'POST' });
+    return { server: { id: s.id, name: s.name, acronym: s.name.slice(0, 2).toUpperCase(), description: s.description, category: 'community', accentColor: payload.accentColor || '#8b5cf6', memberCount: 1, onlineCount: 1, inviteCode: inviteResult.invite?.code || '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: ch ? [{ id: ch.id, serverId: s.id, category: 'general', name: ch.name, type: 'text', topic: '', unreadCount: 0 }] : [], roles: [] } };
   },
-  joinServer: async (_serverId: string) => { throw new ApiError('Join using a VEXRA community invite code.', 501); },
+  joinServer: async (_serverId: string): Promise<{ server: CommunityServer }> => { throw new ApiError('Join using a VEXRA community invite code.', 501); },
   joinByCode: async (inviteCode: string): Promise<{ server: CommunityServer }> => {
     const data = await request<any>('/api/community/invites/' + encodeURIComponent(inviteCode) + '/redeem', { method: 'POST' });
     const s = data.server;
     return { server: { id: s.id, name: s.name, acronym: String(s.name).slice(0, 2).toUpperCase(), description: s.description || '', category: 'community', accentColor: '#8b5cf6', memberCount: 0, onlineCount: 0, inviteCode: '', ownerId: s.ownerUserId, joined: true, verified: false, unreadCount: 0, channels: [], roles: [] } };
   },
-  updateServer: async (_serverId: string, _payload: { name?: string; description?: string; regenerateInvite?: boolean }) => { throw new ApiError('Community server editing is not supported by the live VEXRA API yet.', 501); },
-  createChannel: async (serverId: string, payload: { name: string; category: string; type: 'text' | 'announcement' | 'voice'; topic?: string }) => {
+  updateServer: async (serverId: string, payload: { name?: string; description?: string; regenerateInvite?: boolean }) => {
+    const data = await request<any>('/api/community/servers/' + encodeURIComponent(serverId), {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+    const existing = (await api.getServers()).servers.find(server => server.id === serverId);
+    if (!existing) throw new ApiError('Updated community server could not be reloaded.', 502);
+    return {
+      server: {
+        ...existing,
+        name: data.server?.name || existing.name,
+        acronym: String(data.server?.name || existing.name).slice(0, 2).toUpperCase(),
+        description: data.server?.description ?? existing.description,
+        inviteCode: data.invite?.code || existing.inviteCode,
+      },
+    };
+  },
+  createChannel: async (serverId: string, payload: { name: string; category: string; type: 'text' | 'announcement' | 'voice'; topic?: string }): Promise<{ channel: import('../types').Channel }> => {
     if (payload.type !== 'text') throw new ApiError('The live VEXRA community API currently supports text channels only.', 501);
     const data = await request<any>('/api/community/servers/' + encodeURIComponent(serverId) + '/channels', { method: 'POST', body: JSON.stringify({ name: payload.name }) });
-    return { channel: { id: data.channel.id, serverId, category: 'general', name: data.channel.name, type: 'text', topic: '', unreadCount: 0 } };
+    return { channel: { id: data.channel.id, serverId, category: 'general', name: data.channel.name, type: 'text' as const, topic: '', unreadCount: 0 } };
   },
   getServerMembers: async (serverId: string): Promise<{ members: Array<PublicUser & { serverRole: { name: string; color: string } }> }> => {
     const data = await request<any>('/api/community/servers/' + encodeURIComponent(serverId) + '/members');
@@ -317,7 +376,7 @@ export const api = {
     const target = (found.users || []).find((u: any) => u.username.toLowerCase() === query.toLowerCase());
     if (!target) throw new ApiError('VEXRA user not found.', 404);
     await request<any>('/api/friends/requests', { method: 'POST', body: JSON.stringify({ userId: target.userId }) });
-    return { request: { id: '', direction: 'outgoing', user: { id: target.userId, username: target.username, displayName: target.username, avatarUrl: '', status: 'offline', customStatus: '', role: 'member', isPremium: false, badges: [] }, createdAt: new Date().toISOString() } };
+    return { request: { id: '', direction: 'outgoing' as const, user: { id: target.userId, username: target.username, displayName: target.username, avatarUrl: '', status: 'offline' as const, customStatus: '', role: 'member' as const, isPremium: false, badges: [] }, createdAt: new Date().toISOString() } as { id: string; direction: 'incoming' | 'outgoing'; user: PublicUser; createdAt: string } };
   },
   respondFriendRequest: (requestId: string, action: 'accept' | 'decline') =>
     request<any>('/api/friends/requests/' + encodeURIComponent(requestId), { method: 'PATCH', body: JSON.stringify({ decision: action === 'accept' ? 'accepted' : 'rejected' }) }),
@@ -331,7 +390,7 @@ export const api = {
   },
   openConversation: async (userId: string) => {
     const friends = await api.getFriends();
-    const target = friends.friends.find(u => u.id === userId);
+    const target = friends.friends.find((u: PublicUser) => u.id === userId);
     if (!target) throw new ApiError('Start a conversation with a VEXRA friend first.', 404);
     return request<any>('/api/community/dms', { method: 'POST', body: JSON.stringify({ username: target.username }) });
   },
@@ -374,9 +433,9 @@ export const api = {
     const user = (await api.me()).user;
     const catalog = await api.getShopCatalog();
     const product = catalog.products.find(item => item.id === productId);
-    return { order: { id: result.orderId, productId, productName: product?.name || '', category: product?.category || '', paymentMethod: 'tokens', amountDisplay: (product?.priceTokens || 0).toLocaleString('en-US') + ' Tokens', status: result.status === 'completed' ? 'completed' : 'pending', createdAt: new Date().toISOString() }, user };
+    return { order: { id: result.orderId, productId, productName: product?.name || '', category: product?.category || '', paymentMethod: 'tokens' as const, amountDisplay: (product?.priceTokens || 0).toLocaleString('en-US') + ' Tokens', status: (result.status === 'completed' ? 'completed' : 'pending') as 'completed' | 'pending', createdAt: new Date().toISOString() } as PurchaseOrder, user };
   },
-  createCheckoutSession: async (productId: string) => {
+  createCheckoutSession: async (productId: string): Promise<{ mode: 'stripe'; checkoutUrl: string; user?: UserProfile; order?: PurchaseOrder }> => {
     const result = await request<any>('/api/shop/products/' + encodeURIComponent(productId) + '/checkout', { method: 'POST' });
     return { mode: 'stripe', checkoutUrl: result.url };
   },

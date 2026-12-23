@@ -170,7 +170,6 @@ export function ContentSocialSettingsView({
       const res = await api.updateRestrictedAccount({ userId, list, action: 'remove' });
       setBlockedUsers(res.blocked);
       setIgnoredUsers(res.ignored);
-      onUserUpdate(res.user);
       onNotify(list === 'blocked' ? 'Account unblocked' : 'Account unignored');
     } catch (err: any) {
       onNotify(err.message || 'Could not update account', 'error');
