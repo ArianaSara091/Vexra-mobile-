@@ -285,9 +285,20 @@ async function readImageFileAsDataUrl(file: File, maxDimension: number): Promise
   return await new Promise<string>((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(1, maxDimension / Math.max(img.width || 1, img.height || 1));
-      const w = Math.max(1, Math.round(img.width * scale));
-      const h = Math.max(1, Math.round(img.height * scale));
+      // Avatars are square-cropped at the source so iOS WebView and every
+      // profile surface render the same centered image. Banners keep their
+      // original aspect ratio.
+      const isAvatar = maxDimension === 512;
+      const sourceWidth = img.naturalWidth || img.width || 1;
+      const sourceHeight = img.naturalHeight || img.height || 1;
+      const side = Math.min(sourceWidth, sourceHeight);
+      const sx = isAvatar ? Math.round((sourceWidth - side) / 2) : 0;
+      const sy = isAvatar ? Math.round((sourceHeight - side) / 2) : 0;
+      const cropWidth = isAvatar ? side : sourceWidth;
+      const cropHeight = isAvatar ? side : sourceHeight;
+      const scale = Math.min(1, maxDimension / Math.max(cropWidth, cropHeight));
+      const w = Math.max(1, Math.round(cropWidth * scale));
+      const h = Math.max(1, Math.round(cropHeight * scale));
       const canvas = document.createElement('canvas');
       canvas.width = w;
       canvas.height = h;
@@ -296,7 +307,7 @@ async function readImageFileAsDataUrl(file: File, maxDimension: number): Promise
         resolve(rawDataUrl);
         return;
       }
-      ctx.drawImage(img, 0, 0, w, h);
+      ctx.drawImage(img, sx, sy, cropWidth, cropHeight, 0, 0, w, h);
       const out = canvas.toDataURL('image/jpeg', 0.86);
       resolve(out);
     };
