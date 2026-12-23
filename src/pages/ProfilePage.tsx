@@ -189,7 +189,7 @@ export function ProfilePage({
               alt={`${user.displayName} banner`}
               referrerPolicy="no-referrer"
               onError={() => setBannerFailed(true)}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover object-center"
             />
           ) : (
             <div
