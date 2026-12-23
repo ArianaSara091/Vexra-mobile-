@@ -51,7 +51,7 @@ export function DesktopNavRail({
   ];
 
   return (
-    <aside className="hidden lg:flex flex-col items-center w-[84px] shrink-0 bg-[var(--bg-rail)] border-r border-[var(--border-subtle)] py-4 gap-3 select-none">
+    <aside className="flex flex-col items-center w-[64px] sm:w-[76px] md:w-[84px] shrink-0 bg-[var(--bg-rail)] border-r border-[var(--border-subtle)] pt-safe pb-3 gap-2 select-none z-30">
       <button
         type="button"
         onClick={() => onNavigate('dashboard')}
@@ -82,7 +82,7 @@ export function DesktopNavRail({
                   : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Icon className="h-[20px] w-[20px]" />
+              <Icon className="h-5 w-5 md:h-[20px] md:w-[20px]" />
               {item.badge && item.badge > 0 ? (
                 <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center border-2 border-[var(--bg-rail)] tabular-nums">
                   {item.badge > 99 ? '99+' : item.badge}
