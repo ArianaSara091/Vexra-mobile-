@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bell } from 'lucide-react';
 import type { DashboardPayload, NavPage, UserProfile } from './types';
 import { api, getAuthToken, initializeAuthToken, setAuthToken } from './lib/api';
 import { Avatar, ToastStack, type ToastItem, VexraLogo } from './components/ui';
@@ -170,7 +169,17 @@ export default function App() {
         unreadMessages={unreadMessages}
       />
 
-      <main className={`flex-1 min-w-0 h-full overflow-hidden ${activePage === 'dashboard' ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))]' : 'pt-0'} lg:pt-0`}>
+      <main className="flex-1 min-w-0 h-full overflow-hidden">
+        {activePage === 'dashboard' && dashboard && (
+          <DashboardPage
+            data={dashboard}
+            onNavigate={handleNavigate}
+            onOpenDrawer={() => setDrawerOpen(true)}
+            onOpenServer={(serverId) => handleNavigate('community', serverId)}
+            onOpenConversation={(conversationId) => handleNavigate('messages', conversationId)}
+          />
+        )}
+
         {activePage === 'community' && (
           <CommunityPage
             user={user}
