@@ -103,8 +103,8 @@ export function Avatar({ name, src, size = 'md', status, ringColor, className = 
           }}
         >
           {status === 'dnd' ? (
-            <span className="block w-[58%] h-[3px] rounded-full bg-[#111111]" style={{ backgroundColor: '#111111', boxShadow: '0 0 0 1px #111111' }}>
-              <span className="sr-only">Do not disturb</span>
+            <span className="relative block w-[62%] h-[62%] rounded-full bg-[#E85B63]">
+              <span className="absolute left-[18%] right-[18%] top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-[#111111]" />
             </span>
           ) : status === 'idle' ? (
             <span className="relative block w-[58%] h-[58%] rounded-full bg-[#F0B232]">
@@ -115,9 +115,6 @@ export function Avatar({ name, src, size = 'md', status, ringColor, className = 
               className="block w-[58%] h-[58%] rounded-full"
               style={{ backgroundColor: getStatusColor(status) }}
             />
-          )}
-          {status === 'dnd' && (
-            <span className="absolute left-[22%] right-[22%] h-[3px] rounded-full bg-[#E85B63]" />
           )}
         </span>
       )}
