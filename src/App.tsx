@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Bell, Coins, Menu } from 'lucide-react';
 import type { DashboardPayload, NavPage, UserProfile } from './types';
 import { api, getAuthToken, initializeAuthToken, setAuthToken } from './lib/api';
 import { ToastStack, type ToastItem, VexraLogo } from './components/ui';
@@ -171,7 +172,30 @@ export default function App() {
         onOpenAdmin={() => handleNavigate('admin')}
       />
 
-      <main className="flex-1 min-w-0 h-full overflow-hidden">
+      
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 pt-safe bg-[var(--bg-glass)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
+        <header className="h-14 px-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button type="button" onClick={() => setDrawerOpen(true)} aria-label="Open menu" className="h-10 w-8 flex items-center justify-center text-[var(--text-secondary)]">
+              <Menu className="h-6 w-6" />
+            </button>
+            <VexraLogo size={36} />
+            <span className="font-display font-bold text-xl tracking-tight">VEXRA</span>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="h-11 px-3 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] flex items-center gap-2 text-sm font-medium">
+              <Coins className="h-5 w-5 text-[var(--accent-text)]" />
+              <span className="tabular-nums">{user.tokens.toLocaleString()}</span>
+            </div>
+            <button type="button" onClick={() => handleNavigate('notifications')} aria-label="Notifications" className="h-10 w-9 flex items-center justify-center text-[var(--text-secondary)] relative">
+              <Bell className="h-6 w-6" />
+              {unreadNotifications > 0 && <span className="absolute top-1 right-0 h-2 w-2 rounded-full bg-rose-500" />}
+            </button>
+          </div>
+        </header>
+      </div>
+
+      <main className="flex-1 min-w-0 h-full overflow-hidden pt-[calc(3.5rem+env(safe-area-inset-top,0px))] lg:pt-0">
         {activePage === 'dashboard' && dashboard && (
           <DashboardPage
             data={dashboard}
