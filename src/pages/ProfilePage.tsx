@@ -265,7 +265,7 @@ export function ProfilePage({
               type="button"
               onClick={() => setSheetView('edit-status')}
               aria-label="Edit custom status"
-              className="mt-0 min-h-[40px] max-w-[170px] rounded-[14px] bg-[#1f1f27] border border-white/[0.08] px-3 py-2.5 flex items-start gap-2 text-left shadow-lg hover:bg-[#292933] transition-colors cursor-pointer"
+              className="mt-[42px] min-h-[40px] max-w-[170px] rounded-[14px] bg-[#1f1f27] border border-white/[0.08] px-3 py-2.5 flex items-start gap-2 text-left shadow-lg hover:bg-[#292933] transition-colors cursor-pointer"
             >
               <span className="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-white/[0.14] flex items-center justify-center">
                 <Plus className="h-3 w-3 text-white/85" strokeWidth={2.5} />
