@@ -975,6 +975,26 @@ export function DiscordProfileSheet({
                             <span className="text-[10px] text-white/45">Wide image recommended</span>
                           </button>
                         </div>
+                        {activeTab === 'main' && (
+                          <div className="grid grid-cols-2 gap-3">
+                            <button
+                              type="button"
+                              disabled={!avatarUrl}
+                              onClick={() => setAvatarUrl('')}
+                              className="min-h-9 rounded-xl border border-rose-400/20 bg-rose-500/[0.06] text-xs font-semibold text-rose-300 hover:bg-rose-500/[0.12] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              Remove Photo
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!bannerUrl}
+                              onClick={() => setBannerUrl('')}
+                              className="min-h-9 rounded-xl border border-rose-400/20 bg-rose-500/[0.06] text-xs font-semibold text-rose-300 hover:bg-rose-500/[0.12] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              Remove Banner
+                            </button>
+                          </div>
+                        )}
                       </div>
 
                       {/* Card 1: Identity fields */}
