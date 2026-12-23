@@ -89,7 +89,7 @@ export function ProfilePage({
   unreadNotifications: number;
   onMessageUser: (userId: string) => void;
 }) {
-  const [tab, setTab] = useState<'main' | 'wishlist'>('main');
+  const [tab, setTab] = useState<'main' | 'activity' | 'wishlist'>('main');
   const [servers, setServers] = useState<CommunityServer[]>([]);
   const [friends, setFriends] = useState<PublicUser[]>([]);
   const [products, setProducts] = useState<ShopProduct[]>([]);
@@ -369,12 +369,12 @@ export function ProfilePage({
             <span>Edit Profile</span>
           </button>
 
-          {/* Underline tabs: Main | Wishlist */}
-          <div className="mt-4 grid grid-cols-2 border-b border-white/[0.08]">
+          {/* Reference-style profile tabs */}
+          <div className="mt-4 grid grid-cols-3 border-b border-white/[0.10]">
             <button
               type="button"
               onClick={() => setTab('main')}
-              className={`py-3 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
+              className={`py-3.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
                 tab === 'main' ? 'border-white text-white' : 'border-transparent text-white/50 hover:text-white/80'
               }`}
             >
@@ -382,8 +382,17 @@ export function ProfilePage({
             </button>
             <button
               type="button"
+              onClick={() => setTab('activity')}
+              className={`py-3.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
+                tab === 'activity' ? 'border-white text-white' : 'border-transparent text-white/50 hover:text-white/80'
+              }`}
+            >
+              Activity
+            </button>
+            <button
+              type="button"
               onClick={() => setTab('wishlist')}
-              className={`py-3 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
+              className={`py-3.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
                 tab === 'wishlist' ? 'border-white text-white' : 'border-transparent text-white/50 hover:text-white/80'
               }`}
             >
@@ -405,41 +414,6 @@ export function ProfilePage({
                   <Coins className="h-3.5 w-3.5 text-[#c4b5fd]" />
                   <span>{user.tokens.toLocaleString()}</span>
                 </span>
-              </button>
-
-              {/* Current Status / Activity card (real data only — no mock playback) */}
-              <button
-                type="button"
-                onClick={() => setSheetView('edit-status')}
-                className="w-full rounded-2xl bg-[#111116]/95 border border-white/[0.07] p-4 text-left hover:bg-[#171720] transition-colors cursor-pointer"
-              >
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2 text-xs font-medium text-white/65">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: getStatusColor(user.status) }}
-                    />
-                    <span>{getStatusLabel(user.status)}</span>
-                  </div>
-                  <span className="text-[11px] font-medium text-white/45">Edit status</span>
-                </div>
-
-                <div className="flex items-center gap-3.5">
-                  <div className="h-14 w-14 rounded-xl bg-gradient-to-br from-[#231a45] to-[#0f0f15] border border-white/10 flex items-center justify-center shrink-0 text-2xl">
-                    {user.statusEmoji || <Sparkles className="h-6 w-6 text-[#a78bfa]" />}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-base font-semibold text-white truncate">
-                      {user.customStatus || 'Set a custom status'}
-                    </div>
-                    <div className="text-xs text-white/60 mt-0.5 flex items-center gap-1.5">
-                      <Trophy className="h-3.5 w-3.5 text-[#a78bfa]" />
-                      <span>
-                        {user.streakDays} day streak · {user.serversCount} servers
-                      </span>
-                    </div>
-                  </div>
-                </div>
               </button>
 
               {/* Bio section with clickable blue links */}
@@ -557,6 +531,62 @@ export function ProfilePage({
                       {user.privateNote}
                     </p>
                   )
+                )}
+              </section>
+            </div>
+          ) : tab === 'activity' ? (
+            /* ============== ACTIVITY TAB CONTENT ============== */
+            <div className="mt-4 space-y-3.5 animate-vexra-in">
+              <button
+                type="button"
+                onClick={() => setSheetView('edit-status')}
+                className="w-full rounded-2xl bg-[#171719] border border-white/[0.09] p-4 text-left hover:bg-[#202023] transition-colors cursor-pointer"
+              >
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-2 text-xs font-medium text-white/65">
+                    <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: getStatusColor(user.status) }} />
+                    <span>{getStatusLabel(user.status)}</span>
+                  </div>
+                  <span className="text-[11px] font-medium text-white/45">Edit status</span>
+                </div>
+                <div className="flex items-center gap-3.5">
+                  <div className="h-14 w-14 rounded-xl bg-[#211b35] border border-white/10 flex items-center justify-center shrink-0 text-2xl">
+                    {user.statusEmoji || <Sparkles className="h-6 w-6 text-[#a78bfa]" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-base font-semibold text-white truncate">{user.customStatus || 'Set a custom status'}</div>
+                    <div className="text-xs text-white/60 mt-0.5 flex items-center gap-1.5">
+                      <Trophy className="h-3.5 w-3.5 text-[#a78bfa]" />
+                      <span>{user.streakDays} day streak · {user.serversCount} servers</span>
+                    </div>
+                  </div>
+                </div>
+              </button>
+
+              <section className="pt-2">
+                <h2 className="text-sm font-semibold text-white mb-3">Servers</h2>
+                {servers.length > 0 ? (
+                  <div className="overflow-hidden rounded-2xl border border-white/[0.09] bg-[#171719] divide-y divide-white/[0.08]">
+                    {servers.filter((server) => server.joined).map((server) => (
+                      <button
+                        key={server.id}
+                        type="button"
+                        onClick={() => onNavigate('community')}
+                        className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-white/[0.04] transition-colors"
+                      >
+                        <div className="h-10 w-10 rounded-xl bg-[#24212e] border border-white/10 overflow-hidden flex items-center justify-center shrink-0 text-sm font-bold text-white">
+                          {server.iconUrl ? <img src={server.iconUrl} alt="" className="h-full w-full object-cover" /> : server.acronym}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-semibold text-white truncate">{server.name}</div>
+                          <div className="text-xs text-white/50">{server.onlineCount.toLocaleString()} online · {server.memberCount.toLocaleString()} members</div>
+                        </div>
+                        <ChevronRight className="h-4 w-4 text-white/40" />
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-white/[0.09] bg-[#171719] p-5 text-sm text-white/50">No servers to show yet.</div>
                 )}
               </section>
             </div>
