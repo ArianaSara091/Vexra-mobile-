@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { SecureStoragePlugin } from 'capacitor-secure-storage-plugin';
 import type {
   AdminOverview,
   ChatMessage,
@@ -19,7 +21,33 @@ import type {
 const API_BASE_URL = (import.meta.env.VITE_VEXRA_API_URL || 'https://vexra.wtf').replace(/\/+$/, '');
 
 const AUTH_TOKEN_STORAGE_KEY = 'vexra.mobile.auth-token';
-let authToken: string | null = (() => { try { return localStorage.getItem(AUTH_TOKEN_STORAGE_KEY); } catch { return null; } })();
+const LEGACY_AUTH_TOKEN_STORAGE_KEY = AUTH_TOKEN_STORAGE_KEY;
+let authToken: string | null = null;
+
+export async function initializeAuthToken(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) {
+    try { authToken = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY); } catch { authToken = null; }
+    return;
+  }
+
+  try {
+    const stored = await SecureStoragePlugin.get({ key: AUTH_TOKEN_STORAGE_KEY });
+    authToken = stored.value || null;
+  } catch (error) {
+    // Migrate the previous WebView token only when the Keychain item is absent.
+    const message = error instanceof Error ? error.message : String(error);
+    if (!message.includes('Item with given key does not exist')) throw error;
+    let legacyToken: string | null = null;
+    try { legacyToken = localStorage.getItem(LEGACY_AUTH_TOKEN_STORAGE_KEY); } catch { /* storage unavailable */ }
+    if (legacyToken) {
+      await SecureStoragePlugin.set({ key: AUTH_TOKEN_STORAGE_KEY, value: legacyToken });
+      authToken = legacyToken;
+      try { localStorage.removeItem(LEGACY_AUTH_TOKEN_STORAGE_KEY); } catch { /* migration succeeded */ }
+    } else {
+      authToken = null;
+    }
+  }
+}
 const messageCache = new Map<string, ChatMessage>();
 
 const defaultSettings: UserSettings = {
@@ -91,19 +119,28 @@ async function loadMainProfile(): Promise<any> {
 
 async function completeAuthResponse(response: any): Promise<{ token: string; user: UserProfile; stripeConfigured: boolean }> {
   if (!response?.token) throw new ApiError('The VEXRA server did not return a session token.', 502);
-  setAuthToken(response.token);
+  await setAuthToken(response.token);
   try {
     const dashboard = await loadMainProfile();
     return { token: response.token, user: mapVexraUser(dashboard.user || response.user, dashboard.profile, dashboard.entitlements, dashboard.wallet, dashboard.badges), stripeConfigured: false };
   } catch (error) {
-    setAuthToken(null);
+    await setAuthToken(null);
     throw error;
   }
 }
 
-export function setAuthToken(token: string | null): void {
+export async function setAuthToken(token: string | null): Promise<void> {
   authToken = token;
-  try { if (token) localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token); else localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY); } catch { /* Keep the in-memory session if storage is unavailable. */ }
+  if (Capacitor.isNativePlatform()) {
+    if (token) await SecureStoragePlugin.set({ key: AUTH_TOKEN_STORAGE_KEY, value: token });
+    else await SecureStoragePlugin.remove({ key: AUTH_TOKEN_STORAGE_KEY });
+    try { localStorage.removeItem(LEGACY_AUTH_TOKEN_STORAGE_KEY); } catch { /* ignore legacy cleanup errors */ }
+    return;
+  }
+  try {
+    if (token) localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+    else localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+  } catch { /* Keep the in-memory session if storage is unavailable. */ }
 }
 
 export function getAuthToken(): string | null {
@@ -159,7 +196,7 @@ export const api = {
   },
   logout: async () => {
     try { return await request<{ success: boolean }>('/api/auth/logout', { method: 'POST' }); }
-    finally { setAuthToken(null); messageCache.clear(); }
+    finally { await setAuthToken(null); messageCache.clear(); }
   },
   me: async () => {
     const response = await request<any>('/api/auth/me');
