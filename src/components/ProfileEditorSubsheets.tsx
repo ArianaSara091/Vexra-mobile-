@@ -291,7 +291,9 @@ async function readImageFileAsDataUrl(file: File, maxDimension: number): Promise
       const isAvatar = maxDimension === 512;
       const sourceWidth = img.naturalWidth || img.width || 1;
       const sourceHeight = img.naturalHeight || img.height || 1;
-      const side = Math.min(sourceWidth, sourceHeight);
+      // Slightly zoom avatar crops so the subject fills the circular frame
+      // instead of appearing distant. Keep the crop anchored to the image center.
+      const side = Math.min(sourceWidth, sourceHeight) / (isAvatar ? 1.2 : 1);
       const sx = isAvatar ? Math.round((sourceWidth - side) / 2) : 0;
       const sy = isAvatar ? Math.round((sourceHeight - side) / 2) : 0;
       const cropWidth = isAvatar ? side : sourceWidth;
