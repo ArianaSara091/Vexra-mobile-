@@ -13,9 +13,11 @@ import {
   LogOut,
   ChevronRight,
   Coins,
+  Plus,
 } from 'lucide-react';
-import type { NavPage, UserProfile } from '../types';
+import type { CommunityServer, NavPage, UserProfile } from '../types';
 import { Avatar, VexraLogo } from './ui';
+import { api } from '../lib/api';
 
 interface NavEntry {
   id: NavPage;
@@ -29,94 +31,89 @@ export function DesktopNavRail({
   onNavigate,
   user,
   unreadMessages,
-  unreadNotifications,
-  onOpenAdmin,
 }: {
   activePage: NavPage;
-  onNavigate: (page: NavPage) => void;
+  onNavigate: (page: NavPage, targetId?: string) => void;
   user: UserProfile;
   unreadMessages: number;
-  unreadNotifications: number;
-  onOpenAdmin: () => void;
 }) {
-  const entries: NavEntry[] = [
-    { id: 'dashboard', label: 'Home', icon: Home },
-    { id: 'community', label: 'Community', icon: Hash },
-    { id: 'friends', label: 'Friends', icon: Users },
-    { id: 'messages', label: 'Messages', icon: MessageCircle, badge: unreadMessages },
-    { id: 'notifications', label: 'Alerts', icon: Bell, badge: unreadNotifications },
-    { id: 'shop', label: 'Shop', icon: ShoppingBag },
-    { id: 'profile', label: 'Profile', icon: User },
-    { id: 'settings', label: 'Settings', icon: Settings },
-  ];
+  const [servers, setServers] = React.useState<CommunityServer[]>([]);
+
+  React.useEffect(() => {
+    let mounted = true;
+    api.getServers()
+      .then((res) => {
+        if (mounted) setServers(res.servers.filter((server) => server.joined));
+      })
+      .catch(() => undefined);
+    return () => { mounted = false; };
+  }, []);
 
   return (
-    <aside className="flex flex-col items-center w-[64px] sm:w-[76px] md:w-[84px] shrink-0 bg-[var(--bg-rail)] border-r border-[var(--border-subtle)] pt-safe pb-3 gap-2 select-none z-30">
+    <aside className="flex flex-col items-center w-[64px] sm:w-[76px] md:w-[84px] shrink-0 bg-[#0b0511] border-r border-white/[0.07] pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+12px)] gap-3 select-none z-30">
       <button
         type="button"
-        onClick={() => onNavigate('dashboard')}
-        title="VEXRA Home"
-        aria-label="VEXRA Home"
-        className="mb-2 rounded-xl hover:opacity-90 transition-opacity cursor-pointer"
+        onClick={() => onNavigate('messages')}
+        title="Messages"
+        aria-label="Messages"
+        aria-current={activePage === 'messages' || activePage === 'friends' ? 'page' : undefined}
+        className={`relative h-11 w-11 sm:h-12 sm:w-12 md:h-14 md:w-14 rounded-[16px] md:rounded-[20px] flex items-center justify-center transition-all cursor-pointer ${activePage === 'messages' || activePage === 'friends' ? 'bg-[#ff3298] text-white shadow-[0_8px_24px_rgba(255,46,152,.22)]' : 'bg-white/[0.06] text-white/75 hover:bg-white/[0.1]'}`}
       >
-        <VexraLogo size={38} />
+        <MessageCircle className="h-6 w-6 fill-current" />
+        {unreadMessages > 0 && (
+          <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-[#0b0511]">
+            {unreadMessages > 99 ? '99+' : unreadMessages}
+          </span>
+        )}
       </button>
 
-      <div className="h-px w-8 bg-[var(--border-subtle)] mb-1" />
+      <div className="h-px w-9 bg-white/10 shrink-0" />
 
-      <nav className="flex-1 flex flex-col items-center gap-1.5 w-full px-2" aria-label="Main navigation">
-        {entries.map((item) => {
-          const Icon = item.icon;
-          const active = activePage === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onNavigate(item.id)}
-              title={item.label}
-              aria-label={item.label}
-              aria-current={active ? 'page' : undefined}
-              className={`relative w-11 h-11 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded-[16px] md:rounded-[20px] flex items-center justify-center transition-all duration-200 cursor-pointer ${
-                active
-                  ? 'bg-[var(--accent)] text-white shadow-[0_8px_24px_rgba(255,50,152,0.28)]'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <Icon className="h-5 w-5 md:h-[20px] md:w-[20px]" />
-              {item.badge && item.badge > 0 ? (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center border-2 border-[var(--bg-rail)] tabular-nums">
-                  {item.badge > 99 ? '99+' : item.badge}
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="flex flex-col items-center gap-2 pt-2 border-t border-[var(--border-subtle)] w-full px-2">
-        <button
-          type="button"
-          onClick={onOpenAdmin}
-          title="Admin Console"
-          aria-label="Admin Console"
-          className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors cursor-pointer ${
-            activePage === 'admin'
-              ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-              : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          <ShieldCheck className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('profile')}
-          title={user.displayName}
-          aria-label="Open profile"
-          className="rounded-full p-0.5 hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
-        >
-          <Avatar name={user.displayName} src={user.avatarUrl} size="sm" />
-        </button>
+      <div className="flex-1 min-h-0 w-full overflow-y-auto vexra-scroll flex flex-col items-center gap-3 px-2">
+        {servers.map((server) => (
+          <button
+            key={server.id}
+            type="button"
+            onClick={() => onNavigate('community', server.id)}
+            title={server.name}
+            aria-label={server.name}
+            className={`relative h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-[15px] overflow-hidden border flex items-center justify-center text-white font-bold transition-all ${activePage === 'community' ? 'border-[#ff3298] ring-2 ring-[#ff3298]/25' : 'border-white/[0.06] hover:border-white/20'}`}
+            style={{ backgroundColor: server.iconUrl ? '#21152b' : server.accentColor || '#21152b' }}
+          >
+            {server.iconUrl ? (
+              <img src={server.iconUrl} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+            ) : (
+              <span>{server.acronym}</span>
+            )}
+            {server.unreadCount > 0 && (
+              <span className="absolute -right-0.5 -bottom-0.5 min-w-4 h-4 px-0.5 rounded-full bg-rose-500 text-white text-[9px] flex items-center justify-center">
+                {server.unreadCount > 9 ? '9+' : server.unreadCount}
+              </span>
+            )}
+          </button>
+        ))}
       </div>
+
+      <button
+        type="button"
+        onClick={() => onNavigate('community')}
+        title="Explore servers"
+        aria-label="Explore servers"
+        className="h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-[15px] bg-white/[0.07] text-white/65 flex items-center justify-center hover:bg-white/[0.12] transition-colors"
+      >
+        <Plus className="h-6 w-6" />
+      </button>
+
+      <div className="h-px w-9 bg-white/10 shrink-0" />
+      <button
+        type="button"
+        onClick={() => onNavigate('profile')}
+        title={user.displayName}
+        aria-label="Open profile"
+        className="rounded-full p-0.5 ring-1 ring-white/10 hover:ring-[#ff3298]/60 transition-all"
+      >
+        <Avatar name={user.displayName} src={user.avatarUrl} size="md" status={user.status} />
+      </button>
     </aside>
   );
 }
