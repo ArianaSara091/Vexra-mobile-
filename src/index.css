@@ -32,6 +32,21 @@
   html {
     font-size: 14px;
   }
+
+  /*
+   * iOS WebKit automatically zooms the page when a focused form control
+   * renders text smaller than 16px. VEXRA uses a 14px mobile root size,
+   * so text-sm/text-xs form fields were triggering page zoom across
+   * profile, status, messages, and server forms. Keep the visual UI scale
+   * unchanged while giving editable controls the iOS-safe minimum size.
+   */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+  textarea,
+  select,
+  [contenteditable="true"],
+  [role="textbox"] {
+    font-size: 16px !important;
+  }
 }
 
 html.theme-midnight {
