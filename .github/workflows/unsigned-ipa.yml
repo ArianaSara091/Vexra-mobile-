@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/unsigned-ipa.yml"
       - "src/**"
+      - "src/main.tsx"
       - "public/**"
       - "package.json"
       - "package-lock.json"
