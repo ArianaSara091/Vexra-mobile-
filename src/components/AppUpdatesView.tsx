@@ -15,6 +15,7 @@ type UpdateState = 'idle' | 'checking' | 'downloading' | 'installing' | 'current
 type LatestBundle = {
   version?: string;
   url?: string;
+  checksum?: string;
   breaking?: boolean;
   kind?: 'up_to_date' | 'blocked' | 'failed';
   error?: string;
@@ -123,12 +124,17 @@ export function AppUpdatesView() {
         throw new Error(latest.message || latest.error || 'No install package was returned by the update service.');
       }
 
+      if (!latest.checksum) {
+        throw new Error('The update service did not return the SHA-256 checksum for this release.');
+      }
+
       setAvailableVersion(latest.version);
       setState('downloading');
 
       const bundle = await CapacitorUpdater.download({
         url: latest.url,
         version: latest.version,
+        checksum: latest.checksum,
         ...(latest.sessionKey ? { sessionKey: latest.sessionKey } : {}),
       });
 
