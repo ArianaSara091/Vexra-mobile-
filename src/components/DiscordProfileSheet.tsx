@@ -1132,7 +1132,7 @@ export function DiscordProfileSheet({
                               placeholder={
                                 activeTab === 'server' ? currentUser.bio || 'Write a server bio…' : 'Tell people about yourself'
                               }
-                              className="w-full bg-transparent px-3.5 pt-2.5 pb-7 text-sm text-white focus:outline-none resize-none leading-relaxed"
+                              className="w-full h-[104px] min-h-[104px] max-h-[104px] overflow-y-auto bg-transparent px-3.5 pt-2.5 pb-7 text-sm text-white focus:outline-none resize-none leading-relaxed overscroll-contain"
                             />
                             <span className="absolute right-3 bottom-2 text-[11px] text-white/45 tabular-nums">
                               {300 - (activeTab === 'main' ? bio.length : srvBio.length)}
