@@ -10,6 +10,11 @@
   "plugins": {
     "CapacitorHttp": {
       "enabled": true
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": "atBackground",
+      "appId": "com.vexra.mobile",
+      "version": "1.0.0"
     }
   }
 }
