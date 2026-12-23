@@ -496,7 +496,7 @@ export function SettingsPage({
   }
 
   return (
-    <div className="h-full overflow-y-auto vexra-scroll bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="h-full overflow-y-auto vexra-scroll bg-[var(--bg-canvas)] text-[var(--text-primary)] vexra-page">
       {/* Sticky Header matching Discord iOS Settings */}
       <header className="sticky top-0 z-20 bg-[var(--bg-canvas)]/95 backdrop-blur-xl border-b border-[var(--border-subtle)] pt-safe">
         <div className="max-w-[600px] mx-auto px-4 h-14 flex items-center justify-between gap-3">
