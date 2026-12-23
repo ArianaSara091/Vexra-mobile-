@@ -78,7 +78,7 @@ export function AdminPage({
   };
 
   return (
-    <div className="h-full overflow-y-auto vexra-scroll">
+    <div className="h-full overflow-y-auto vexra-scroll vexra-page">
       <header className="sticky top-0 z-20 flex items-center gap-2 px-4 lg:px-8 h-14 bg-[var(--bg-glass)] backdrop-blur-xl border-b border-[var(--border-subtle)] pt-safe">
         <button
           type="button"
