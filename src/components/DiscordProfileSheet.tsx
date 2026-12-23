@@ -95,6 +95,24 @@ export function DiscordProfileSheet({
   );
   const [serverDropdownOpen, setServerDropdownOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Track the iOS visual viewport while the software keyboard opens/closes.
+  // Using the visual viewport prevents the profile sheet from keeping the
+  // keyboard-sized layout after editing the bio or other text fields.
+  const [visualViewportHeight, setVisualViewportHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const updateViewportHeight = () => {
+      setVisualViewportHeight(viewport?.height || window.innerHeight);
+    };
+    updateViewportHeight();
+    viewport?.addEventListener('resize', updateViewportHeight);
+    window.addEventListener('resize', updateViewportHeight);
+    return () => {
+      viewport?.removeEventListener('resize', updateViewportHeight);
+      window.removeEventListener('resize', updateViewportHeight);
+    };
+  }, []);
 
   // Main profile draft
   const [displayName, setDisplayName] = useState(currentUser.displayName);
@@ -498,7 +516,11 @@ export function DiscordProfileSheet({
       >
         <div
           className="relative w-full sm:max-w-[430px] max-h-[94dvh] flex flex-col rounded-t-[28px] sm:rounded-[28px] border border-white/10 shadow-2xl overflow-hidden animate-sheet-up text-white"
-          style={{ background: isEditing ? '#08080b' : cardBg, ...(!isEditing ? frameStyle : {}) }}
+          style={{
+            maxHeight: visualViewportHeight ? `${Math.round(visualViewportHeight * 0.94)}px` : '94dvh',
+            background: isEditing ? '#08080b' : cardBg,
+            ...(!isEditing ? frameStyle : {}),
+          }}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Optional Profile Effect overlay in View mode */}
