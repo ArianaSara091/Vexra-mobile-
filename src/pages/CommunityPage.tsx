@@ -5,7 +5,6 @@ import {
   Hash,
   Megaphone,
   Menu,
-  MessageCircle,
   Plus,
   RefreshCw,
   Reply,
@@ -33,18 +32,14 @@ export function CommunityPage({
   initialServerId,
   onUserUpdate,
   onNotify,
-  onOpenMessages,
-  onOpenAppDrawer,
-  onChannelViewChange,
+  onOpenProfile,
   onMessageUser,
 }: {
   user: UserProfile;
   initialServerId?: string | null;
   onUserUpdate: (next: UserProfile) => void;
   onNotify: (msg: string, tone?: 'success' | 'error' | 'info') => void;
-  onOpenMessages: () => void;
-  onOpenAppDrawer: () => void;
-  onChannelViewChange: (open: boolean) => void;
+  onOpenProfile: () => void;
   onMessageUser?: (userId: string) => void;
 }) {
   const [servers, setServers] = useState<CommunityServer[]>([]);
@@ -310,82 +305,6 @@ export function CommunityPage({
     return <Hash className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />;
   };
 
-  const renderServerRailContent = (inDrawer = false) => (
-    <div className={`flex flex-col items-center gap-2.5 py-3 px-2 bg-[var(--bg-rail)] ${inDrawer ? 'h-full border-r border-[var(--border-subtle)]' : 'border-r border-[var(--border-subtle)]'}`}>
-      <button
-        type="button"
-        onClick={() => {
-          setChannelDrawerOpen(false);
-          onOpenMessages();
-        }}
-        title="Direct Messages"
-        aria-label="Direct Messages"
-        className="w-12 h-12 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white hover:bg-[var(--accent)] hover:rounded-xl flex items-center justify-center transition-all cursor-pointer"
-      >
-        <MessageCircle className="h-5 w-5" />
-      </button>
-      <div className="h-px w-8 bg-[var(--border-subtle)]" />
-
-      <div className="flex-1 flex flex-col items-center gap-2.5 overflow-y-auto no-scrollbar w-full">
-        {joinedServers.map((srv) => {
-          const active = activeServer?.id === srv.id;
-          return (
-            <button
-              key={srv.id}
-              type="button"
-              onClick={() => handleSelectServer(srv)}
-              title={srv.name}
-              aria-label={srv.name}
-              className="group relative flex items-center justify-center w-full cursor-pointer"
-            >
-              <span
-                className={`absolute -left-2 w-1 rounded-r-full bg-white transition-all ${
-                  active ? 'h-8' : srv.unreadCount > 0 ? 'h-2.5' : 'h-0 group-hover:h-4'
-                }`}
-              />
-              <div
-                className={`w-12 h-12 overflow-hidden flex items-center justify-center font-display font-bold text-sm text-white transition-all ${
-                  active ? 'rounded-2xl ring-2 ring-[var(--accent)]' : 'rounded-full group-hover:rounded-2xl'
-                }`}
-                style={{ backgroundColor: srv.accentColor }}
-              >
-                {srv.iconUrl ? (
-                  <img src={srv.iconUrl} alt={srv.name} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
-                ) : (
-                  <span>{srv.acronym}</span>
-                )}
-              </div>
-              {srv.unreadCount > 0 && !active && (
-                <span className="absolute -bottom-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center border-2 border-[var(--bg-rail)] tabular-nums">
-                  {srv.unreadCount}
-                </span>
-              )}
-            </button>
-          );
-        })}
-
-        <button
-          type="button"
-          onClick={() => setCreateServerOpen(true)}
-          title="Create server"
-          aria-label="Create server"
-          className="w-12 h-12 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--accent-text)] hover:bg-[var(--accent)] hover:text-white hover:rounded-2xl flex items-center justify-center transition-all cursor-pointer"
-        >
-          <Plus className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setDiscoverOpen(true)}
-          title="Discover servers"
-          aria-label="Discover servers"
-          className="w-12 h-12 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--accent)] hover:text-white hover:rounded-2xl flex items-center justify-center transition-all cursor-pointer"
-        >
-          <Compass className="h-5 w-5" />
-        </button>
-      </div>
-    </div>
-  );
-
   const renderChannelListContent = (closeOnSelect = false) =>
     activeServer ? (
       <div className="flex flex-col h-full bg-[var(--bg-sidebar)] min-w-0">
@@ -398,6 +317,20 @@ export function CommunityPage({
               {activeServer.onlineCount.toLocaleString()} online · {activeServer.memberCount.toLocaleString()} members
             </p>
           </div>
+          {closeOnSelect && (
+            <button
+              type="button"
+              onClick={() => {
+                setChannelDrawerOpen(false);
+                onOpenProfile();
+              }}
+              aria-label="Open profile"
+              title="Profile"
+              className="h-9 w-9 shrink-0 rounded-full border border-[var(--border-subtle)] overflow-hidden"
+            >
+              <Avatar name={user.displayName} src={user.avatarUrl} size="sm" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -445,7 +378,6 @@ export function CommunityPage({
                       type="button"
                       onClick={() => {
                         setSelectedChannelId(ch.id);
-                        onChannelViewChange(true);
                         if (closeOnSelect) setChannelDrawerOpen(false);
                       }}
                       className={`w-full min-h-[42px] px-2.5 rounded-xl flex items-center gap-2.5 text-sm transition-colors cursor-pointer ${
@@ -550,7 +482,7 @@ export function CommunityPage({
   }
 
   return (
-    <div className="h-full min-h-0 flex bg-[var(--bg-canvas)] overflow-hidden pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0 vexra-page">
+    <div className="h-full min-h-0 flex bg-[var(--bg-canvas)] overflow-hidden pb-0 vexra-page">
       {/* Channel Sidebar — server icons are already shown in the global navigation rail */}
       <div className="hidden lg:flex w-[240px] shrink-0 border-r border-[var(--border-subtle)] flex-col">
         {renderChannelListContent(false)}
@@ -563,10 +495,7 @@ export function CommunityPage({
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <button
               type="button"
-              onClick={() => {
-                setChannelDrawerOpen(true);
-                onChannelViewChange(false);
-              }}
+              onClick={() => setChannelDrawerOpen(true)}
               aria-label="Open servers and channels"
               className="lg:hidden min-h-[42px] min-w-[42px] -ml-1.5 flex items-center justify-center rounded-full text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
             >
@@ -860,14 +789,14 @@ export function CommunityPage({
       {/* Mobile Server + Channel Slide-Over Drawer */}
       {channelDrawerOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-50 flex bg-black/65 backdrop-blur-[2px]"
+          className="lg:hidden fixed inset-y-0 left-[64px] sm:left-[76px] md:left-[84px] right-0 z-50 flex bg-black/65 backdrop-blur-[2px]"
           onClick={() => setChannelDrawerOpen(false)}
           role="dialog"
           aria-modal="true"
-          aria-label="Servers and channels"
+          aria-label="Server channels"
         >
           <div
-            className="w-[90%] max-w-[360px] h-full flex bg-[var(--bg-sidebar)] shadow-2xl animate-drawer-left pt-safe pb-safe"
+            className="w-full max-w-[360px] h-full flex bg-[var(--bg-sidebar)] border-r border-[var(--border-subtle)] shadow-2xl animate-drawer-left pt-safe pb-safe"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex-1 min-w-0 flex flex-col">
