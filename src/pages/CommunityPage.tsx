@@ -872,16 +872,6 @@ export function CommunityPage({
           >
             <div className="flex-1 min-w-0 flex flex-col">
               {renderChannelListContent(true)}
-              <button
-                type="button"
-                onClick={() => {
-                  setChannelDrawerOpen(false);
-                  onOpenAppDrawer();
-                }}
-                className="m-2.5 min-h-[40px] rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                All VEXRA pages
-              </button>
             </div>
           </div>
         </div>
