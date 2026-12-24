@@ -145,9 +145,9 @@ export default function App() {
 
   // One shared navigation policy for the whole application.
   const isFullScreenAccountPage = activePage === 'profile' || activePage === 'settings';
-  const isCommunicationPage = activePage === 'messages' || activePage === 'friends' || activePage === 'community';
   const showPrimaryNavigationRail = !isFullScreenAccountPage;
-  const showProfileDock = !isFullScreenAccountPage && !isCommunicationPage;
+  const [isMessagesThreadOpen, setIsMessagesThreadOpen] = useState(false);
+  const showProfileDock = (activePage === 'messages' || activePage === 'friends') && !isMessagesThreadOpen;
 
   if (booting) {
     return (
@@ -174,7 +174,7 @@ export default function App() {
           activePage={activePage}
           onNavigate={handleNavigate}
           user={user}
-          showProfileButton={isCommunicationPage}
+          showProfileButton={false}
           unreadMessages={unreadMessages}
         />
       )}
@@ -216,6 +216,7 @@ export default function App() {
             onNotify={notify}
             onOpenDrawer={() => setDrawerOpen(true)}
             onUnreadChange={setUnreadMessages}
+            onConversationViewChange={setIsMessagesThreadOpen}
           />
         )}
 
