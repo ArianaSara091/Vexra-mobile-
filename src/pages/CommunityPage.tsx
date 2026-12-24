@@ -35,6 +35,7 @@ export function CommunityPage({
   onNotify,
   onOpenMessages,
   onOpenAppDrawer,
+  onChannelViewChange,
   onMessageUser,
 }: {
   user: UserProfile;
@@ -43,6 +44,7 @@ export function CommunityPage({
   onNotify: (msg: string, tone?: 'success' | 'error' | 'info') => void;
   onOpenMessages: () => void;
   onOpenAppDrawer: () => void;
+  onChannelViewChange: (open: boolean) => void;
   onMessageUser?: (userId: string) => void;
 }) {
   const [servers, setServers] = useState<CommunityServer[]>([]);
@@ -443,6 +445,7 @@ export function CommunityPage({
                       type="button"
                       onClick={() => {
                         setSelectedChannelId(ch.id);
+                        onChannelViewChange(true);
                         if (closeOnSelect) setChannelDrawerOpen(false);
                       }}
                       className={`w-full min-h-[42px] px-2.5 rounded-xl flex items-center gap-2.5 text-sm transition-colors cursor-pointer ${
@@ -563,7 +566,10 @@ export function CommunityPage({
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <button
               type="button"
-              onClick={() => setChannelDrawerOpen(true)}
+              onClick={() => {
+                setChannelDrawerOpen(true);
+                onChannelViewChange(false);
+              }}
               aria-label="Open servers and channels"
               className="lg:hidden min-h-[42px] min-w-[42px] -ml-1.5 flex items-center justify-center rounded-full text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
             >
