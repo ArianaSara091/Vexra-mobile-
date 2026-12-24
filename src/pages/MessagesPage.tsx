@@ -36,6 +36,7 @@ export function MessagesPage({
   onNotify,
   onOpenDrawer,
   onUnreadChange,
+  onConversationViewChange,
 }: {
   user: UserProfile;
   initialMode?: 'messages' | 'friends';
@@ -43,6 +44,7 @@ export function MessagesPage({
   onNotify: (msg: string, tone?: 'success' | 'error' | 'info') => void;
   onOpenDrawer: () => void;
   onUnreadChange?: (count: number) => void;
+  onConversationViewChange?: (open: boolean) => void;
 }) {
   const [mode, setMode] = useState<'messages' | 'friends'>(initialMode);
   const [conversations, setConversations] = useState<ConversationPreview[]>([]);
@@ -93,6 +95,10 @@ export function MessagesPage({
     () => conversations.find((c) => c.id === selectedConvId) || null,
     [conversations, selectedConvId]
   );
+
+  useEffect(() => {
+    onConversationViewChange?.(mobileChatOpen);
+  }, [mobileChatOpen, onConversationViewChange]);
 
   const hasLoadedConversations = useRef(false);
 
