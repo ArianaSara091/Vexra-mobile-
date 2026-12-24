@@ -28,12 +28,10 @@ interface NavEntry {
 export function DesktopNavRail({
   activePage,
   onNavigate,
-  user,
   unreadMessages,
 }: {
   activePage: NavPage;
   onNavigate: (page: NavPage, targetId?: string) => void;
-  user: UserProfile;
   unreadMessages: number;
 }) {
   const [servers, setServers] = React.useState<CommunityServer[]>([]);
