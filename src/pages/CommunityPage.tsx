@@ -870,7 +870,6 @@ export function CommunityPage({
             className="w-[90%] max-w-[360px] h-full flex bg-[var(--bg-sidebar)] shadow-2xl animate-drawer-left pt-safe pb-safe"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-[68px] shrink-0">{renderServerRailContent(true)}</div>
             <div className="flex-1 min-w-0 flex flex-col">
               {renderChannelListContent(true)}
               <button
