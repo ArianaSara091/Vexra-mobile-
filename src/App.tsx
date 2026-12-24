@@ -164,7 +164,7 @@ export default function App() {
 
   return (
     <div className="h-dvh-app w-full flex overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {!['profile', 'settings', 'friends'].includes(activePage) && !(activePage === 'messages' && selectedConvId !== null) && !(activePage === 'community' && channelViewOpen) && (
+      {!['profile', 'settings', 'friends'].includes(activePage) && !(activePage === 'messages' && selectedConvId !== null) && (
         <DesktopNavRail
           activePage={activePage}
           onNavigate={handleNavigate}
