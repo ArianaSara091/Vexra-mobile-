@@ -275,7 +275,7 @@ export default function App() {
         )}
       </main>
 
-      {!['profile', 'settings', 'messages', 'community', 'friends'].includes(activePage) && (
+      {!['profile', 'settings'].includes(activePage) && !(activePage === 'messages' && selectedConvId !== null) && !(activePage === 'community' && channelViewOpen) && (
         <div className="vexra-profile-dock fixed z-40 left-[76px] sm:left-[88px] md:left-[100px] right-3 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] h-[60px] rounded-[18px] border border-white/[0.09] bg-gradient-to-r from-[#19131f]/[0.98] via-[#22202b]/[0.98] to-[#30394a]/[0.98] shadow-[0_8px_24px_rgba(0,0,0,.38)] backdrop-blur-2xl flex items-center gap-2 pl-1.5 pr-2 overflow-hidden">
           <button
             type="button"
