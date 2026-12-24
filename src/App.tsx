@@ -22,6 +22,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedServerId, setSelectedServerId] = useState<string | null>(null);
   const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
+  const [channelViewOpen, setChannelViewOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -163,7 +164,7 @@ export default function App() {
 
   return (
     <div className="h-dvh-app w-full flex overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {!['profile', 'settings', 'messages', 'friends', 'community'].includes(activePage) && (
+      {!['profile', 'settings', 'messages', 'friends'].includes(activePage) && !(activePage === 'community' && channelViewOpen) && (
         <DesktopNavRail
           activePage={activePage}
           onNavigate={handleNavigate}
@@ -191,6 +192,7 @@ export default function App() {
             onNotify={notify}
             onOpenMessages={() => handleNavigate('messages')}
             onOpenAppDrawer={() => setDrawerOpen(true)}
+            onChannelViewChange={setChannelViewOpen}
             onMessageUser={async (targetUserId) => {
               try {
                 const res = await api.openConversation(targetUserId);
