@@ -22,7 +22,6 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedServerId, setSelectedServerId] = useState<string | null>(null);
   const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
-  const [channelViewOpen, setChannelViewOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -116,8 +115,8 @@ export default function App() {
     if (page === 'community' && targetId) {
       setSelectedServerId(targetId);
     }
-    if (page === 'messages' && targetId) {
-      setSelectedConvId(targetId);
+    if (page === 'messages') {
+      setSelectedConvId(targetId ?? null);
     }
     setActivePage(page);
   }, []);
@@ -144,6 +143,12 @@ export default function App() {
     notify(`Signed in as ${authedUser.displayName}`);
   };
 
+  // One shared navigation policy for the whole application.
+  const isFullScreenAccountPage = activePage === 'profile' || activePage === 'settings';
+  const isCommunicationPage = activePage === 'messages' || activePage === 'friends' || activePage === 'community';
+  const showPrimaryNavigationRail = !isFullScreenAccountPage;
+  const showProfileDock = !isFullScreenAccountPage && !isCommunicationPage;
+
   if (booting) {
     return (
       <div className="h-dvh-app w-full flex flex-col items-center justify-center bg-[var(--bg-canvas)] gap-4">
@@ -164,11 +169,10 @@ export default function App() {
 
   return (
     <div className="h-dvh-app w-full flex overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {!['profile', 'settings', 'friends'].includes(activePage) && (
+      {showPrimaryNavigationRail && (
         <DesktopNavRail
           activePage={activePage}
           onNavigate={handleNavigate}
-          user={user}
           unreadMessages={unreadMessages}
         />
       )}
@@ -190,9 +194,7 @@ export default function App() {
             initialServerId={selectedServerId}
             onUserUpdate={handleUserUpdate}
             onNotify={notify}
-            onOpenMessages={() => handleNavigate('messages')}
-            onOpenAppDrawer={() => setDrawerOpen(true)}
-            onChannelViewChange={setChannelViewOpen}
+            onOpenProfile={() => handleNavigate('profile')}
             onMessageUser={async (targetUserId) => {
               try {
                 const res = await api.openConversation(targetUserId);
@@ -275,7 +277,7 @@ export default function App() {
         )}
       </main>
 
-      {!['profile', 'settings', 'messages', 'community'].includes(activePage) && (
+      {showProfileDock && (
         <div className="vexra-profile-dock fixed z-40 left-[76px] sm:left-[88px] md:left-[100px] right-3 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] h-[60px] rounded-[18px] border border-white/[0.09] bg-gradient-to-r from-[#19131f]/[0.98] via-[#22202b]/[0.98] to-[#30394a]/[0.98] shadow-[0_8px_24px_rgba(0,0,0,.38)] backdrop-blur-2xl flex items-center gap-2 pl-1.5 pr-2 overflow-hidden">
           <button
             type="button"
