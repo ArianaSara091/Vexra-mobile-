@@ -173,6 +173,8 @@ export default function App() {
         <DesktopNavRail
           activePage={activePage}
           onNavigate={handleNavigate}
+          user={user}
+          showProfileButton={isCommunicationPage}
           unreadMessages={unreadMessages}
         />
       )}
@@ -194,7 +196,6 @@ export default function App() {
             initialServerId={selectedServerId}
             onUserUpdate={handleUserUpdate}
             onNotify={notify}
-            onOpenProfile={() => handleNavigate('profile')}
             onMessageUser={async (targetUserId) => {
               try {
                 const res = await api.openConversation(targetUserId);
