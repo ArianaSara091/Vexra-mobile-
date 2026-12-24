@@ -551,10 +551,7 @@ export function CommunityPage({
 
   return (
     <div className="h-full min-h-0 flex bg-[var(--bg-canvas)] overflow-hidden pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0 vexra-page">
-      {/* Desktop Server Icon Rail */}
-      <div className="hidden lg:flex w-[68px] shrink-0">{renderServerRailContent(false)}</div>
-
-      {/* Desktop Channel Sidebar */}
+      {/* Channel Sidebar — server icons are already shown in the global navigation rail */}
       <div className="hidden lg:flex w-[240px] shrink-0 border-r border-[var(--border-subtle)] flex-col">
         {renderChannelListContent(false)}
       </div>
