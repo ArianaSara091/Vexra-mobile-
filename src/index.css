@@ -261,6 +261,79 @@ html.reduced-motion .animate-sheet-up {
 }
 
 
+
+/* ── VEXRA motion system: subtle native-feeling page and surface transitions ── */
+@keyframes vexraPageEnter {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.992); filter: blur(2px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+@keyframes vexraSoftPop {
+  0% { opacity: 0; transform: scale(.965) translate3d(0, 5px, 0); }
+  70% { opacity: 1; transform: scale(1.008) translate3d(0, 0, 0); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes vexraListReveal {
+  from { opacity: 0; transform: translate3d(0, 7px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.vexra-page {
+  animation: vexraPageEnter 280ms cubic-bezier(.2,.75,.25,1) both;
+  transform-origin: center top;
+  will-change: opacity, transform;
+}
+.vexra-page [role="dialog"],
+.vexra-page [data-state="open"] {
+  animation: vexraSoftPop 220ms cubic-bezier(.16,1,.3,1) both;
+}
+.vexra-page button,
+.vexra-page a,
+.vexra-page [role="button"] {
+  transition:
+    transform 180ms cubic-bezier(.2,.8,.2,1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 220ms ease,
+    opacity 180ms ease;
+}
+.vexra-page button:active,
+.vexra-page [role="button"]:active {
+  transform: scale(.965);
+}
+.vexra-page button:focus-visible,
+.vexra-page a:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, white);
+  outline-offset: 3px;
+}
+.vexra-page .animate-vexra-in {
+  animation: vexraListReveal 240ms cubic-bezier(.16,1,.3,1) both;
+}
+.vexra-page .animate-drawer-left,
+.vexra-page .animate-drawer-right,
+.vexra-page .animate-sheet-up {
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vexra-page,
+  .vexra-page [role="dialog"],
+  .vexra-page [data-state="open"],
+  .vexra-page .animate-vexra-in {
+    animation: none !important;
+    will-change: auto !important;
+  }
+  .vexra-page button,
+  .vexra-page a,
+  .vexra-page [role="button"] {
+    transition-duration: .01ms !important;
+  }
+}
+html.reduced-motion .vexra-page,
+html.reduced-motion .vexra-page * {
+  animation: none !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* ── VEXRA Aurora: shared finish across every signed-in surface ── */
 .vexra-page {
   background:
