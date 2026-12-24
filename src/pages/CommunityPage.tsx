@@ -32,14 +32,12 @@ export function CommunityPage({
   initialServerId,
   onUserUpdate,
   onNotify,
-  onOpenProfile,
   onMessageUser,
 }: {
   user: UserProfile;
   initialServerId?: string | null;
   onUserUpdate: (next: UserProfile) => void;
   onNotify: (msg: string, tone?: 'success' | 'error' | 'info') => void;
-  onOpenProfile: () => void;
   onMessageUser?: (userId: string) => void;
 }) {
   const [servers, setServers] = useState<CommunityServer[]>([]);
@@ -317,20 +315,6 @@ export function CommunityPage({
               {activeServer.onlineCount.toLocaleString()} online · {activeServer.memberCount.toLocaleString()} members
             </p>
           </div>
-          {closeOnSelect && (
-            <button
-              type="button"
-              onClick={() => {
-                setChannelDrawerOpen(false);
-                onOpenProfile();
-              }}
-              aria-label="Open profile"
-              title="Profile"
-              className="h-9 w-9 shrink-0 rounded-full border border-[var(--border-subtle)] overflow-hidden"
-            >
-              <Avatar name={user.displayName} src={user.avatarUrl} size="sm" />
-            </button>
-          )}
           <button
             type="button"
             onClick={() => {
